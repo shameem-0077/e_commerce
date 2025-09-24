@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return Request</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .logo {
+            max-width: 200px;
+            margin-bottom: 20px;
+        }
+        .title {
+            color: #17a2b8;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+        .alert-box {
+            background-color: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .customer-info {
+            background-color: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .return-items {
+            margin: 20px 0;
+        }
+        .return-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .item-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            margin-right: 15px;
+        }
+        .item-details {
+            flex: 1;
+        }
+        .item-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .item-price {
+            color: #666;
+        }
+        .order-summary {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .return-reason {
+            background-color: #fff5f5;
+            border-left: 4px solid #e74c3c;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .return-details {
+            background-color: #f0f8ff;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .action-buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 0 10px;
+            font-weight: bold;
+        }
+        .btn-approve {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-deny {
+            background-color: #dc3545;
+            color: white;
+        }
+        .btn-view {
+            background-color: #6c757d;
+            color: white;
+        }
+        .contact-info {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 12px;
+        }
+        .urgent {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .return-icon {
+            font-size: 48px;
+            color: #17a2b8;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="https://fwcwjhu.stripocdn.email/content/guids/CABINET_887f48b6a2f22ad4fb67bc2a58c0956b/images/93351617889024778.png" alt="Logo" class="logo">
+            <div class="return-icon">↩️</div>
+            <h1 class="title">Return Request</h1>
+            <p class="subtitle">A customer has requested to return their order. Please review and take action.</p>
+        </div>
+
+        <div class="alert-box">
+            <h3>⚠️ Action Required</h3>
+            <p class="urgent">This return request requires your immediate attention. Please review the details below and approve or deny the request.</p>
+        </div>
+
+        <div class="customer-info">
+            <h3>Customer Information:</h3>
+            <p><strong>Customer Name:</strong> {{ order.profile.user.get_full_name|default:order.profile.user.username }}</p>
+            <p><strong>Email:</strong> {{ order.profile.user.email }}</p>
+            <p><strong>Phone:</strong> {{ order.profile.phone_number|default:"Not provided" }}</p>
+            <p><strong>Order Date:</strong> {{ order.created_at|date:"F j, Y" }}</p>
+            <p><strong>Delivery Date:</strong> {{ order.delivered_at|date:"F j, Y"|default:"Not delivered yet" }}</p>
+        </div>
+
+        <div class="return-reason">
+            <h3>Customer's Return Reason:</h3>
+            <p>{{ return_reason|default:"No specific reason provided by the customer." }}</p>
+        </div>
+
+        <div class="return-details">
+            <h3>Return Details:</h3>
+            <p><strong>Return Type:</strong> {{ return_type|default:"Full Return" }}</p>
+            <p><strong>Return Method:</strong> {{ return_method|default:"Pickup" }}</p>
+            <p><strong>Return Condition:</strong> {{ return_condition|default:"Good" }}</p>
+            {% if return_notes %}
+            <p><strong>Additional Notes:</strong> {{ return_notes }}</p>
+            {% endif %}
+        </div>
+
+        <div class="return-items">
+            <h3>Items to be Returned:</h3>
+            {% for item in return_items %}
+            <div class="return-item">
+                <img src="{{ item.product.get_primary_image.attachment.url }}" alt="{{ item.product.name }}" class="item-image">
+                <div class="item-details">
+                    <div class="item-name">{{ item.product.name|truncatechars:50 }}</div>
+                    <div class="item-price">Quantity: {{ item.return_quantity }} | Price: AED {{ item.total_amount }}</div>
+                    <div class="item-condition">Condition: {{ item.return_condition|default:"Good" }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="order-summary">
+            <h3>Order Summary:</h3>
+            <p><strong>Order Number:</strong> #{{ order.order_id }}</p>
+            <p><strong>Order Total:</strong> AED {{ order.total_with_tax }}</p>
+            <p><strong>Return Amount:</strong> AED {{ return_amount }}</p>
+            <p><strong>Payment Method:</strong> 
+                {% if order.cash_on_delivery %}
+                    Cash on Delivery
+                {% elif order.is_self_pickup %}
+                    Self Pickup
+                {% else %}
+                    {{ order.transaction.payment_gateway|default:"Online Payment" }}
+                {% endif %}
+            </p>
+            <p><strong>Order Status:</strong> {{ order.status }}</p>
+        </div>
+
+        <div class="action-buttons">
+            <h3>Take Action:</h3>
+            <a href="{{ approve_return_link }}" class="btn btn-approve">Approve Return</a>
+            <a href="{{ deny_return_link }}" class="btn btn-deny">Deny Return</a>
+            <a href="{{ order_details_link }}" class="btn btn-view">View Order Details</a>
+        </div>
+
+        <div class="customer-info">
+            <h3>Shipping Address:</h3>
+            <p>
+                <strong>{{ order.shipping_address.full_name }}</strong><br>
+                {{ order.shipping_address.street_address }}<br>
+                {% if order.shipping_address.apartment_address %}
+                    {{ order.shipping_address.apartment_address }}<br>
+                {% endif %}
+                {% if order.shipping_address.building_name %}
+                    {{ order.shipping_address.building_name }}<br>
+                {% endif %}
+                {{ order.shipping_address.city }}, {{ order.shipping_address.region }}<br>
+                {{ order.shipping_address.postal_code }}<br>
+                {{ order.shipping_address.country }}<br>
+                <strong>Phone:</strong> {{ order.shipping_address.telephone }}
+            </p>
+        </div>
+
+        <div class="alert-box">
+            <h3>Important Notes:</h3>
+            <ul>
+                <li>If you approve the return, the customer will be notified and a refund will be processed if applicable.</li>
+                <li>If you deny the return, the order will remain as is.</li>
+                <li>Please respond within 48 hours to maintain good customer service.</li>
+                <li>You can contact the customer directly if you need more information.</li>
+                <li>Make sure to check the return policy and conditions before making a decision.</li>
+            </ul>
+        </div>
+
+        <div class="contact-info">
+            <h3>Need Support?</h3>
+            <p>If you have any questions about this return request, please contact our support team:</p>
+            <p>Email: <a href="mailto:support@stylecasual.com">support@stylecasual.com</a></p>
+            <p>Phone: <a href="tel:+000123456">+000 123 456</a></p>
+        </div>
+
+        <div class="footer">
+            <p>Style Casual © 2021 Style Casual, Inc. All Rights Reserved.</p>
+            <p>4562 Hazy Panda Limits, Chair Crossing, Kentucky, US, 607898</p>
+        </div>
+    </div>
+</body>
+</html> 

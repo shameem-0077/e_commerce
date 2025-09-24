@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Cancelled</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .logo {
+            max-width: 200px;
+            margin-bottom: 20px;
+        }
+        .title {
+            color: #e74c3c;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+        .cancellation-reason {
+            background-color: #fff5f5;
+            border-left: 4px solid #e74c3c;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .order-items {
+            margin: 20px 0;
+        }
+        .order-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .item-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            margin-right: 15px;
+        }
+        .item-details {
+            flex: 1;
+        }
+        .item-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .item-price {
+            color: #666;
+        }
+        .order-summary {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .refund-info {
+            background-color: #e8f5e8;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .next-steps {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .contact-info {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 12px;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #e74c3c;
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="https://fwcwjhu.stripocdn.email/content/guids/CABINET_887f48b6a2f22ad4fb67bc2a58c0956b/images/93351617889024778.png" alt="Logo" class="logo">
+            <h1 class="title">Order Cancelled</h1>
+            <p class="subtitle">We're sorry to inform you that your order has been cancelled by the seller.</p>
+        </div>
+
+        <div class="cancellation-reason">
+            <h3>Cancellation Reason:</h3>
+            <p>{{ cancellation_reason|default:"The seller has cancelled this order due to unavailability of the product or other business reasons." }}</p>
+        </div>
+
+        <div class="order-items">
+            <h3>Cancelled Items:</h3>
+            {% for item in cancelled_items %}
+            <div class="order-item">
+                <img src="{{ item.product.get_primary_image.attachment.url }}" alt="{{ item.product.name }}" class="item-image">
+                <div class="item-details">
+                    <div class="item-name">{{ item.product.name|truncatechars:50 }}</div>
+                    <div class="item-price">Quantity: {{ item.quantity }} | Price: AED {{ item.total_amount }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="order-summary">
+            <h3>Order Summary:</h3>
+            <p><strong>Order Number:</strong> #{{ order.order_id }}</p>
+            <p><strong>Order Total:</strong> AED {{ order.total_with_tax }}</p>
+            <p><strong>Order Date:</strong> {{ order.created_at|date:"F j, Y" }}</p>
+        </div>
+
+        <div class="refund-info">
+            <h3>Refund Information:</h3>
+            {% if order.transaction %}
+                <p>A refund of <strong>AED {{ order.total_with_tax }}</strong> will be processed to your original payment method within 5-7 business days.</p>
+            {% else %}
+                <p>Since this was a cash on delivery order, no refund is required.</p>
+            {% endif %}
+        </div>
+
+        <div class="next-steps">
+            <h3>What's Next?</h3>
+            <p>You can browse our catalog for similar products or contact our customer support if you have any questions about this cancellation.</p>
+            <a href="{{ order_link }}" class="btn">View Order Details</a>
+        </div>
+
+        <div class="contact-info">
+            <h3>Need Help?</h3>
+            <p>Email us at <a href="mailto:support@stylecasual.com">support@stylecasual.com</a></p>
+            <p>Call us at <a href="tel:+000123456">+000 123 456</a></p>
+        </div>
+
+        <div class="footer">
+            <p>Style Casual © 2021 Style Casual, Inc. All Rights Reserved.</p>
+            <p>4562 Hazy Panda Limits, Chair Crossing, Kentucky, US, 607898</p>
+        </div>
+    </div>
+</body>
+</html> 

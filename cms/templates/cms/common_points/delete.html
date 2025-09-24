@@ -1,0 +1,56 @@
+{% extends 'cms/main/base.html' %}
+{% load static %}
+
+{% block title %}Delete Common Point{% endblock %}
+
+{% block content %}
+<div class="py-4 sm:py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-6 flex justify-between items-center">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                Delete Common Point
+            </h3>
+            <a href="{% url 'cms:common_points_management' %}" class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Common Points
+            </a>
+        </div>
+
+        <!-- Delete Confirmation -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <div class="bg-red-50 border-l-4 border-red-400 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-triangle text-red-400"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-red-800">
+                                Are you sure you want to delete this common point?
+                            </h3>
+                            <div class="mt-2 text-sm text-red-700">
+                                <p>
+                                    This action cannot be undone. This will permanently delete the common point
+                                    "{{ common_point.name }}" and remove it from all associated products.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" class="mt-5">
+                    {% csrf_token %}
+                    <div class="flex justify-end">
+                        <a href="{% url 'cms:common_points_management' %}" class="mr-3 inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                            Cancel
+                        </a>
+                        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                            <i class="fas fa-trash mr-2"></i>Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

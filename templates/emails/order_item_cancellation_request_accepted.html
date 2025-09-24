@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancellation Request Accepted</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .logo {
+            max-width: 200px;
+            margin-bottom: 20px;
+        }
+        .title {
+            color: #28a745;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+        .success-box {
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .order-info {
+            background-color: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .cancelled-items {
+            margin: 20px 0;
+        }
+        .cancelled-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .item-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            margin-right: 15px;
+        }
+        .item-details {
+            flex: 1;
+        }
+        .item-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .item-price {
+            color: #666;
+        }
+        .order-summary {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .refund-info {
+            background-color: #e8f5e8;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .next-steps {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .action-buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 0 10px;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .contact-info {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 12px;
+        }
+        .success-icon {
+            font-size: 48px;
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="https://fwcwjhu.stripocdn.email/content/guids/CABINET_887f48b6a2f22ad4fb67bc2a58c0956b/images/93351617889024778.png" alt="Logo" class="logo">
+            <div class="success-icon">✓</div>
+            <h1 class="title">Cancellation Request Accepted</h1>
+            <p class="subtitle">Great news! Your cancellation request has been approved by the seller.</p>
+        </div>
+
+        <div class="success-box">
+            <h3>✅ Cancellation Confirmed</h3>
+            <p>Your order cancellation request has been accepted. The order has been cancelled and the refund process has been initiated.</p>
+        </div>
+
+        <div class="order-info">
+            <h3>Order Information:</h3>
+            <p><strong>Order Number:</strong> #{{ order.order_id }}</p>
+            <p><strong>Order Date:</strong> {{ order.created_at|date:"F j, Y" }}</p>
+            <p><strong>Cancellation Date:</strong> {{ cancellation_date|date:"F j, Y" }}</p>
+            <p><strong>Original Order Total:</strong> AED {{ order.total_with_tax }}</p>
+        </div>
+
+        <div class="cancelled-items">
+            <h3>Cancelled Items:</h3>
+            {% for item in cancelled_items %}
+            <div class="cancelled-item">
+                <img src="{{ item.product.get_primary_image.attachment.url }}" alt="{{ item.product.name }}" class="item-image">
+                <div class="item-details">
+                    <div class="item-name">{{ item.product.name|truncatechars:50 }}</div>
+                    <div class="item-price">Quantity: {{ item.quantity }} | Price: AED {{ item.total_amount }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="order-summary">
+            <h3>Cancellation Summary:</h3>
+            <p><strong>Items Cancelled:</strong> {{ cancelled_items|length }} item(s)</p>
+            <p><strong>Total Refund Amount:</strong> AED {{ refund_amount }}</p>
+            <p><strong>Cancellation Reason:</strong> {{ cancellation_reason|default:"Customer request" }}</p>
+        </div>
+
+        <div class="refund-info">
+            <h3>💰 Refund Information:</h3>
+            {% if order.transaction %}
+                <p><strong>Refund Amount:</strong> AED {{ refund_amount }}</p>
+                <p><strong>Refund Method:</strong> {{ order.transaction.payment_gateway|default:"Original payment method" }}</p>
+                <p><strong>Processing Time:</strong> 5-7 business days</p>
+                <p><strong>Refund Status:</strong> Processing</p>
+                <p><em>Note: The refund will be processed to your original payment method. You will receive a confirmation email once the refund is completed.</em></p>
+            {% else %}
+                <p><strong>Refund Status:</strong> No refund required</p>
+                <p><em>Since this was a cash on delivery order, no refund is needed.</em></p>
+            {% endif %}
+        </div>
+
+        <div class="next-steps">
+            <h3>📋 What's Next?</h3>
+            <ul>
+                <li>If you paid online, the refund will be processed within 5-7 business days</li>
+                <li>You will receive a refund confirmation email once the process is complete</li>
+                <li>You can continue shopping for other products on our website</li>
+                <li>If you have any questions, feel free to contact our customer support</li>
+            </ul>
+        </div>
+
+        <div class="action-buttons">
+            <a href="{{ shop_link }}" class="btn btn-primary">Continue Shopping</a>
+            <a href="{{ order_history_link }}" class="btn btn-secondary">View Order History</a>
+        </div>
+
+        <div class="contact-info">
+            <h3>Need Help?</h3>
+            <p>If you have any questions about your cancellation or refund, please contact us:</p>
+            <p>📧 Email: <a href="mailto:support@stylecasual.com">support@stylecasual.com</a></p>
+            <p>📞 Phone: <a href="tel:+000123456">+000 123 456</a></p>
+            <p>⏰ Support Hours: Monday - Friday, 9:00 AM - 6:00 PM</p>
+        </div>
+
+        <div class="footer">
+            <p>Style Casual © 2021 Style Casual, Inc. All Rights Reserved.</p>
+            <p>4562 Hazy Panda Limits, Chair Crossing, Kentucky, US, 607898</p>
+        </div>
+    </div>
+</body>
+</html> 

@@ -1,0 +1,308 @@
+<!-- Specifications Modal -->
+<div id="specificationsModal" class="fixed inset-0 bg-gray-500 bg-opacity-75 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-medium text-gray-900">Select Specifications</h3>
+                    <button type="button" onclick="closeSpecificationsModal()" class="text-gray-400 hover:text-gray-500">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="px-6 py-4">
+                <!-- Search Bar -->
+                <div class="mb-4">
+                    <input type="text" id="specSearchInput" placeholder="Search specifications..." 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500">
+                </div>
+
+                <!-- Specifications List -->
+                <div id="specificationsList" class="max-h-96 overflow-y-auto space-y-2">
+                    {% if specifications %}
+                        {% for spec_data in specifications %}
+                            <div class="spec-item flex items-center p-2 hover:bg-gray-50 rounded">
+                                <input type="checkbox" 
+                                       id="spec-{{ spec_data.spec.id }}" 
+                                       value="{{ spec_data.spec.id }}" 
+                                       class="h-4 w-4 text-yellow-600 focus:ring-yellow-500 border-gray-300 rounded"
+                                       data-title="{{ spec_data.spec.title|escapejs }}"
+                                       data-value="{{ spec_data.spec.value|escapejs }}"
+                                       {% if spec_data.is_selected %}checked{% endif %}
+                                       onchange="toggleSpecification(this)">
+                                <label for="spec-{{ spec_data.spec.id }}" class="ml-2 block text-sm text-gray-900">
+                                    {{ spec_data.spec.title }} - {{ spec_data.spec.value }}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-gray-500">No specifications available</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
+                <div class="flex justify-between items-center mb-4">
+                    <span id="selectedSpecsCount" class="text-sm text-gray-500">0 selected</span>
+                </div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="closeSpecificationsModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="applySpecifications()" class="px-4 py-2 text-sm font-medium text-white bg-yellow-600 border border-transparent rounded-md hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                        Apply
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedSpecifications = new Map();
+
+function openSpecificationsModal() {
+    document.getElementById('specificationsModal').classList.remove('hidden');
+    initializeSelectedSpecs();
+}
+
+function closeSpecificationsModal() {
+    document.getElementById('specificationsModal').classList.add('hidden');
+}
+
+function initializeSelectedSpecs() {
+    const specificationValuesInput = document.getElementById('id_specification_values');
+    let existingSpecs = [];
+    try {
+        existingSpecs = JSON.parse(specificationValuesInput.value || '[]');
+    } catch (e) {
+        console.error('Error parsing specifications:', e);
+        existingSpecs = [];
+    }
+    
+    // Clear existing selections
+    selectedSpecifications.clear();
+    
+    // Add existing selections
+    existingSpecs.forEach(spec => {
+        selectedSpecifications.set(spec.id, {
+            title: spec.title,
+            value: spec.value
+        });
+    });
+    
+    // Update checkboxes
+    document.querySelectorAll('#specificationsList input[type="checkbox"]').forEach(checkbox => {
+        checkbox.checked = selectedSpecifications.has(checkbox.value);
+    });
+    
+    updateSelectedCount();
+}
+
+function toggleSpecification(checkbox) {
+    const specId = checkbox.value;
+    const title = checkbox.dataset.title;
+    const value = checkbox.dataset.value;
+    const productId = '{{ product.pk }}';
+    
+    if (checkbox.checked) {
+        // Add specification through API
+        fetch(`/cms/products/${productId}/add-specification/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({
+                specification_id: specId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Get existing specifications
+                const specificationValuesInput = document.getElementById('id_specification_values');
+                let existingSpecs = [];
+                try {
+                    existingSpecs = JSON.parse(specificationValuesInput.value || '[]');
+                } catch (e) {
+                    console.error('Error parsing specifications:', e);
+                    existingSpecs = [];
+                }
+                
+                // Add new specification to existing ones
+                existingSpecs.push({
+                    id: specId,
+                    title: title,
+                    value: value
+                });
+                
+                // Update the input value
+                specificationValuesInput.value = JSON.stringify(existingSpecs);
+                
+                // Update the display
+                updateSelectedSpecificationsDisplay();
+                updateSelectedCount();
+            } else {
+                checkbox.checked = false;
+                console.error('Failed to add specification:', data.error);
+            }
+        })
+        .catch(error => {
+            checkbox.checked = false;
+            console.error('Error adding specification:', error);
+        });
+    } else {
+        // Remove specification through API
+        fetch(`/cms/products/${productId}/remove-specification/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({
+                specification_id: specId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Get existing specifications
+                const specificationValuesInput = document.getElementById('id_specification_values');
+                let existingSpecs = [];
+                try {
+                    existingSpecs = JSON.parse(specificationValuesInput.value || '[]');
+                } catch (e) {
+                    console.error('Error parsing specifications:', e);
+                    existingSpecs = [];
+                }
+                
+                // Remove the specification
+                existingSpecs = existingSpecs.filter(spec => spec.id !== specId);
+                
+                // Update the input value
+                specificationValuesInput.value = JSON.stringify(existingSpecs);
+                
+                // Update the display
+                updateSelectedSpecificationsDisplay();
+                updateSelectedCount();
+            } else {
+                checkbox.checked = true;
+                console.error('Failed to remove specification:', data.error);
+            }
+        })
+        .catch(error => {
+            checkbox.checked = true;
+            console.error('Error removing specification:', error);
+        });
+    }
+}
+
+function updateSpecificationValues() {
+    const specificationValuesInput = document.getElementById('id_specification_values');
+    const specs = Array.from(selectedSpecifications.entries()).map(([id, data]) => ({
+        id,
+        title: data.title,
+        value: data.value
+    }));
+    specificationValuesInput.value = JSON.stringify(specs);
+}
+
+function updateSelectedCount() {
+    const countElement = document.getElementById('selectedSpecsCount');
+    countElement.textContent = `${selectedSpecifications.size} selected`;
+}
+
+function updateSelectedSpecificationsDisplay() {
+    const selectedSpecs = document.getElementById('selectedSpecifications');
+    const specificationValuesInput = document.getElementById('id_specification_values');
+    let existingSpecs = [];
+    
+    try {
+        existingSpecs = JSON.parse(specificationValuesInput.value || '[]');
+    } catch (e) {
+        console.error('Error parsing specifications:', e);
+        existingSpecs = [];
+    }
+    
+    selectedSpecs.innerHTML = '';
+    
+    existingSpecs.forEach(spec => {
+        const badge = document.createElement('div');
+        badge.className = 'inline-flex items-center gap-1 bg-yellow-50 text-yellow-700 rounded-md px-2 py-1 text-sm';
+        badge.setAttribute('data-spec-id', spec.id);
+        badge.innerHTML = `
+            <span>${spec.title} - ${spec.value}</span>
+            <button type="button" class="text-yellow-500 hover:text-yellow-700 focus:outline-none" 
+                    onclick="removeSpecification('{{ product.pk }}', '${spec.id}')">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        `;
+        selectedSpecs.appendChild(badge);
+    });
+}
+
+function removeSpecification(productId, specId) {
+    // If called from within the modal
+    const checkbox = document.querySelector(`#specificationsModal input[value="${specId}"]`);
+    if (checkbox) {
+        checkbox.checked = false;
+        toggleSpecification(checkbox);
+        return;
+    }
+    
+    // If called from outside the modal (direct removal)
+    fetch(`/cms/products/${productId}/remove-specification/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            specification_id: specId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update the specification values input
+            const specificationValuesInput = document.getElementById('id_specification_values');
+            let existingSpecs = JSON.parse(specificationValuesInput.value || '[]');
+            existingSpecs = existingSpecs.filter(spec => spec.id !== specId);
+            specificationValuesInput.value = JSON.stringify(existingSpecs);
+            
+            // Update the display directly
+            const selectedSpecs = document.getElementById('selectedSpecifications');
+            const badgeToRemove = selectedSpecs.querySelector(`[data-spec-id="${specId}"]`);
+            if (badgeToRemove) {
+                badgeToRemove.remove();
+            }
+        } else {
+            console.error('Failed to remove specification:', data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error removing specification:', error);
+    });
+}
+
+function applySpecifications() {
+    updateSelectedSpecificationsDisplay();
+    closeSpecificationsModal();
+}
+
+// Add search functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('specSearchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            document.querySelectorAll('.spec-item').forEach(item => {
+                const text = item.querySelector('label').textContent.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    }
+});
+</script> 

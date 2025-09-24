@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancellation Request Rejected</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .logo {
+            max-width: 200px;
+            margin-bottom: 20px;
+        }
+        .title {
+            color: #dc3545;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+        .rejection-box {
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .order-info {
+            background-color: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .order-items {
+            margin: 20px 0;
+        }
+        .order-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .item-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            margin-right: 15px;
+        }
+        .item-details {
+            flex: 1;
+        }
+        .item-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .item-price {
+            color: #666;
+        }
+        .order-summary {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .rejection-reason {
+            background-color: #fff5f5;
+            border-left: 4px solid #e74c3c;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .next-steps {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .policy-info {
+            background-color: #f0f8ff;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .order-status {
+            background-color: #e8f5e8;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .action-buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 0 10px;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .contact-info {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 12px;
+        }
+        .rejection-icon {
+            font-size: 48px;
+            color: #dc3545;
+            margin-bottom: 10px;
+        }
+        .active-label {
+            background-color: #28a745;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="https://fwcwjhu.stripocdn.email/content/guids/CABINET_887f48b6a2f22ad4fb67bc2a58c0956b/images/93351617889024778.png" alt="Logo" class="logo">
+            <div class="rejection-icon">❌</div>
+            <h1 class="title">Cancellation Request Rejected</h1>
+            <p class="subtitle">We're sorry, but your order cancellation request has been rejected by the seller.</p>
+        </div>
+
+        <div class="rejection-box">
+            <h3>❌ Cancellation Request Denied</h3>
+            <p>Unfortunately, your order cancellation request has been rejected. Your order will continue to be processed as normal.</p>
+        </div>
+
+        <div class="order-info">
+            <h3>Order Information:</h3>
+            <p><strong>Order Number:</strong> #{{ order.order_id }}</p>
+            <p><strong>Order Date:</strong> {{ order.created_at|date:"F j, Y" }}</p>
+            <p><strong>Cancellation Request Date:</strong> {{ cancellation_request_date|date:"F j, Y" }}</p>
+            <p><strong>Rejection Date:</strong> {{ rejection_date|date:"F j, Y" }}</p>
+            <p><strong>Current Order Status:</strong> {{ order.status }}</p>
+        </div>
+
+        <div class="order-items">
+            <h3>Order Items:</h3>
+            {% for item in order_items %}
+            <div class="order-item">
+                <img src="{{ item.product.get_primary_image.attachment.url }}" alt="{{ item.product.name }}" class="item-image">
+                <div class="item-details">
+                    <div class="item-name">
+                        {{ item.product.name|truncatechars:50 }}
+                        <span class="active-label">ACTIVE</span>
+                    </div>
+                    <div class="item-price">Quantity: {{ item.quantity }} | Price: AED {{ item.total_amount }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="order-summary">
+            <h3>Order Summary:</h3>
+            <p><strong>Total Items:</strong> {{ order_items|length }} item(s)</p>
+            <p><strong>Order Total:</strong> AED {{ order.total_with_tax }}</p>
+            <p><strong>Your Cancellation Reason:</strong> {{ cancellation_reason|default:"Customer request" }}</p>
+            <p><strong>Payment Method:</strong> 
+                {% if order.cash_on_delivery %}
+                    Cash on Delivery
+                {% elif order.is_self_pickup %}
+                    Self Pickup
+                {% else %}
+                    {{ order.transaction.payment_gateway|default:"Online Payment" }}
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="rejection-reason">
+            <h3>🚫 Rejection Reason:</h3>
+            <p><strong>Reason for Rejection:</strong></p>
+            <p>{{ rejection_reason|default:"The cancellation request does not meet our cancellation policy requirements." }}</p>
+            
+            {% if rejection_details %}
+            <p><strong>Additional Details:</strong></p>
+            <p>{{ rejection_details }}</p>
+            {% endif %}
+            
+            {% if policy_violation %}
+            <p><strong>Policy Violation:</strong> {{ policy_violation }}</p>
+            {% endif %}
+        </div>
+
+        <div class="policy-info">
+            <h3>📋 Cancellation Policy Information:</h3>
+            <p><strong>Our Cancellation Policy:</strong></p>
+            <ul>
+                <li>Orders can be cancelled within 2 hours of placement</li>
+                <li>Orders that have been processed or shipped cannot be cancelled</li>
+                <li>Custom or personalized items cannot be cancelled once production begins</li>
+                <li>Sale items may have different cancellation terms</li>
+                <li>Orders paid with certain payment methods may have restrictions</li>
+            </ul>
+            <p><em>For complete cancellation policy details, please visit our website or contact customer support.</em></p>
+        </div>
+
+        <div class="order-status">
+            <h3>📦 Order Status Update:</h3>
+            <p><strong>Current Status:</strong> {{ order.status }}</p>
+            {% if order.estimated_delivery %}
+            <p><strong>Estimated Delivery:</strong> {{ order.estimated_delivery|date:"F j, Y" }}</p>
+            {% endif %}
+            {% if order.tracking_number %}
+            <p><strong>Tracking Number:</strong> {{ order.tracking_number }}</p>
+            {% endif %}
+            <p><em>Your order will continue to be processed and delivered as scheduled.</em></p>
+        </div>
+
+        <div class="next-steps">
+            <h3>📋 What's Next?</h3>
+            <ol>
+                <li><strong>Review the Rejection Reason:</strong> Understand why your cancellation was rejected</li>
+                <li><strong>Check Cancellation Policy:</strong> Review our cancellation policy for future reference</li>
+                <li><strong>Track Your Order:</strong> Monitor your order status and delivery progress</li>
+                <li><strong>Contact Support:</strong> If you believe this is an error, contact our support team</li>
+                <li><strong>Prepare for Delivery:</strong> Ensure someone is available to receive your order</li>
+            </ol>
+        </div>
+
+        <div class="action-buttons">
+            <a href="{{ order_tracking_link }}" class="btn btn-primary">Track Order</a>
+            <a href="{{ contact_support_link }}" class="btn btn-secondary">Contact Support</a>
+        </div>
+
+        <div class="contact-info">
+            <h3>Need Help?</h3>
+            <p>If you have any questions about this rejection or believe it's an error, please contact us:</p>
+            <p>📧 Email: <a href="mailto:support@stylecasual.com">support@stylecasual.com</a></p>
+            <p>📞 Phone: <a href="tel:+000123456">+000 123 456</a></p>
+            <p>⏰ Support Hours: Monday - Friday, 9:00 AM - 6:00 PM</p>
+            <p>📋 Order Number: #{{ order.order_id }} (Please mention this when contacting support)</p>
+            <p><strong>Note:</strong> When contacting support, please have your order number ready.</p>
+        </div>
+
+        <div class="footer">
+            <p>Style Casual © 2021 Style Casual, Inc. All Rights Reserved.</p>
+            <p>4562 Hazy Panda Limits, Chair Crossing, Kentucky, US, 607898</p>
+        </div>
+    </div>
+</body>
+</html> 

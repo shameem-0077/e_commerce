@@ -1,0 +1,397 @@
+{% extends 'cms/main/base.html' %}
+{% load static %}
+
+{% block title %}Product Management{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="mx-auto px-2 sm:px-4 py-8">
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-6">
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-800">Product Management</h1>
+        <a href="{% url 'cms:product_create' %}" class="w-full sm:w-auto bg-yellow-500 text-white px-4 py-2.5 rounded-md hover:bg-yellow-600 transition-colors text-center text-sm sm:text-base">
+            <i class="fas fa-plus mr-2"></i>Add New Product
+        </a>
+    </div>
+
+    <!-- Image Preview Modal -->
+    <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-4 max-w-2xl w-full mx-4 relative">
+            <button onclick="closeImageModal()" class="absolute top-2 right-2 text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <div class="flex items-center justify-center">
+                <img id="modalImage" src="" alt="Product Image" class="max-h-[80vh] w-auto rounded-lg">
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter Section -->
+    <div class="bg-white rounded-lg shadow-md p-3 sm:p-4 mb-6">
+        {% if filter_set %}
+            {% include 'cms/partials/filter_set.html' with filter_set=filter_set %}
+        {% endif %}
+    </div>
+
+    <!-- Product List -->
+    <div class="bg-white rounded-lg shadow-md">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 sm:p-4 border-b border-gray-200 space-y-4 sm:space-y-0">
+            <div class="flex items-center space-x-4">
+                <div>
+                    <p class="text-sm text-gray-700">
+                        Showing
+                        <span class="font-medium">{{ page_obj.start_index }}</span>
+                        to
+                        <span class="font-medium">{{ page_obj.end_index }}</span>
+                        of
+                        <span class="font-medium">{{ page_obj.paginator.count }}</span>
+                        results
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <label for="per_page" class="text-sm font-medium text-gray-700">Items per page:</label>
+                <div class="relative">
+                    <select id="per_page" name="per_page" onchange="updatePerPage(this.value)"
+                            class="appearance-none bg-white block w-24 rounded-md border-gray-300 py-1.5 pl-3 pr-8 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-yellow-500">
+                        <option value="10" {% if per_page == '10' %}selected="selected"{% endif %}>10</option>
+                        <option value="25" {% if per_page == '25' %}selected="selected"{% endif %}>25</option>
+                        <option value="50" {% if per_page == '50' %}selected="selected"{% endif %}>50</option>
+                        <option value="100" {% if per_page == '100' %}selected="selected"{% endif %}>100</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <div class="min-w-[800px]">
+                <table class="w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price (excl. tax)</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tax rule</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tax amount</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Discount amount</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total price (incl. tax)</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th scope="col" class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for product in page_obj %}
+                        <tr data-product-id="{{ product.id }}" 
+                            data-edit-url="{% url 'cms:product_edit' product.id %}?{{ request.GET.urlencode }}"
+                            class="group cursor-pointer hover:bg-gray-50 transition-colors">
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">{{ product.entity_id }}</td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0 h-10 w-10 cursor-pointer" onclick="event.stopPropagation(); showProductImage(this)">
+                                        {% if product.primary_images %}
+                                        <img class="h-10 w-10 rounded-lg object-cover hover:opacity-75 transition-opacity" 
+                                             src="{{ product.primary_images.0.attachment.url }}" 
+                                             alt="{{ product.name }}"
+                                             data-full-image="{{ product.primary_images.0.attachment.url }}">
+                                        {% else %}
+                                        <div class="h-10 w-10 rounded-lg bg-gray-200 flex items-center justify-center">
+                                            <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                            </svg>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900 truncate max-w-[200px]" title="{{ product.name }}">{{ product.name }}</div>
+                                        <div class="text-sm text-gray-500 truncate max-w-[200px]" title="{{ product.sku }}">{{ product.sku }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-600">{{ product.categories.first.name }}</div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-black">
+                                    <form action="{% url 'cms:product_update_price' product.id %}" method="post" class="inline-flex items-center">
+                                      {% csrf_token %}
+                                      <span class="mr-1">AED</span>
+                                      <input type="number" 
+                                             name="price"
+                                             value="{{ product.get_price|floatformat:2 }}"
+                                             class="w-24 border-0 bg-transparent focus:ring-0 p-0 text-sm text-black"
+                                             step="0.01"
+                                             min="0">
+                                      <button type="submit" class="hidden"></button> <!-- enter submits form -->
+                                    </form>
+                                </div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-600">{{ product.tax_rule.tax_percentage }}% ({{ product.tax_rule.name }})</div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-600">AED {{ product.get_tax_amount|floatformat:2 }}</div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-600">AED {{ product.get_discount_value }}</div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-600">AED {{ product.get_current_price|floatformat:2 }}</div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-black">
+                                    <form action="{% url 'cms:product_update_stock' product.id %}" method="post" class="inline-flex items-center">
+                                      {% csrf_token %}
+                                      <input type="number" 
+                                             name="base_stock"
+                                             value="{{ product.base_stock }}"
+                                             class="w-24 border-0 bg-transparent focus:ring-0 p-0 text-sm text-black"
+                                             step="0.01"
+                                             min="0">
+                                      <button type="submit" class="hidden"></button> <!-- enter submits form -->
+                                    </form>
+                                </div>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap">
+                                <span class="status-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full {% if product.is_active %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ product.is_active|yesno:"Active,Inactive" }}
+                                </span>
+                            </td>
+                            <td class="px-3 sm:px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div class="flex items-center justify-end space-x-3" onclick="event.stopPropagation();">
+                                    <a href="{% url 'cms:product_view' product.id %}"
+                                       class="text-blue-600 hover:text-blue-700 transition-colors duration-200" title="View Product">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'cms:product_edit' product.id %}" 
+                                       class="text-gray-400 hover:text-gray-600 transition-colors"
+                                       title="Edit Product">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <div>
+                                        <form action="{% url 'cms:product_toggle_status' product.id %}" method="post" class="inline-flex items-center">
+                                            {% csrf_token %}
+                                                <button type="submit"
+                                                        class="{% if product.is_active %}text-green-500 hover:text-green-600{% else %}text-red-500 hover:text-red-600{% endif %} transition-colors"
+                                                        title="{{ product.is_active|yesno:'Deactivate,Activate' }}">
+                                                    <i class="fas {% if product.is_active %}fa-toggle-on{% else %}fa-toggle-off{% endif %}"></i>
+                                                </button>
+                                          </form>
+
+                                    </div>
+                                    <a href="{% url 'cms:product_delete' product.id %}" 
+                                       class="text-red-400 hover:text-red-600 transition-colors"
+                                       title="Delete Product">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="11" class="px-3 sm:px-6 py-4 text-center text-gray-500">
+                                No products found
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <div class="mt-4 flex justify-center">
+            <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_model %}&model={{ selected_model }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}&per_page={{ per_page }}" 
+                class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                    <span class="sr-only">Previous</span>
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                    </svg>
+                </a>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <span class="relative inline-flex items-center px-4 py-2 border border-yellow-500 bg-yellow-50 text-sm font-medium text-yellow-600">
+                        {{ num }}
+                    </span>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_model %}&model={{ selected_model }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}&per_page={{ per_page }}" 
+                    class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        {{ num }}
+                    </a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_model %}&model={{ selected_model }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}&per_page={{ per_page }}" 
+                class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                    <span class="sr-only">Next</span>
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                    </svg>
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('tr[data-edit-url]').forEach(row => {
+        row.addEventListener('click', function(event) {
+            if (event.target === this || 
+                event.target.tagName === 'TD' || 
+                event.target.tagName === 'DIV' && 
+                !event.target.closest('button') && 
+                !event.target.closest('a') && 
+                !event.target.closest('input')) {
+                window.location.href = this.dataset.editUrl;
+            }
+        });
+    });
+});
+
+function updateStock(productId, newStock) {
+    fetch(`/cms/products/${productId}/update-stock/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({ stock: newStock })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            alert('Failed to update stock');
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to update stock');
+        location.reload();
+    });
+}
+
+function updatePrice(productId, newPrice) {
+    fetch(`/cms/products/${productId}/update-price/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({ price: newPrice })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            alert('Failed to update price');
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to update price');
+        location.reload();
+    });
+}
+
+function toggleProductStatus(productId) {
+    fetch(`/cms/products/${productId}/toggle-status/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update the UI
+            const row = document.querySelector(`tr[data-product-id="${productId}"]`);
+            const statusBadge = row.querySelector('.status-badge');
+            const toggleButton = row.querySelector('button[onclick^="toggleProductStatus"]');
+            const toggleIcon = toggleButton.querySelector('i');
+            
+            if (data.is_active) {
+                statusBadge.className = 'status-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800';
+                statusBadge.textContent = 'Active';
+                toggleButton.className = 'text-green-500 hover:text-green-600 transition-colors';
+                toggleIcon.className = 'fas fa-toggle-on';
+                toggleButton.title = 'Deactivate';
+            } else {
+                statusBadge.className = 'status-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800';
+                statusBadge.textContent = 'Inactive';
+                toggleButton.className = 'text-red-500 hover:text-red-600 transition-colors';
+                toggleIcon.className = 'fas fa-toggle-off';
+                toggleButton.title = 'Activate';
+            }
+        } else {
+            alert('Failed to update product status');
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to update product status');
+        location.reload();
+    });
+}
+
+// Function to update items per page
+function updatePerPage(value) {
+    const urlParams = new URLSearchParams(window.location.search);
+    urlParams.set('per_page', value);
+    urlParams.set('page', '1'); // Reset to first page when changing per_page
+    window.location.href = `${window.location.pathname}?${urlParams.toString()}`;
+}
+
+function showProductImage(element) {
+    const img = element.querySelector('img');
+    if (img && img.dataset.fullImage) {
+        const modal = document.getElementById('imageModal');
+        const modalImage = document.getElementById('modalImage');
+        modalImage.src = img.dataset.fullImage;
+        modalImage.alt = img.alt;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeImageModal() {
+    const modal = document.getElementById('imageModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = 'auto';
+}
+
+// Close modal when clicking outside the image
+document.getElementById('imageModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeImageModal();
+    }
+});
+
+// Close modal with Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeImageModal();
+    }
+});
+</script>
+{% endblock %} 

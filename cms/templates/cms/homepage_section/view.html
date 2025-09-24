@@ -1,0 +1,196 @@
+{% extends 'cms/main/base.html' %}
+{% load static %}
+
+{% block title %}View Homepage Section{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header Section -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">View Homepage Section</h1>
+            <div class="flex space-x-4">
+                <a href="{% url 'cms:homepage_section_edit' section.id %}" 
+                   class="bg-yellow-400 hover:bg-yellow-500 text-black font-bold py-2 px-4 rounded inline-flex items-center">
+                    <i class="fas fa-edit mr-2"></i>
+                    Edit Section
+                </a>
+                <a href="{% url 'cms:homepage_section_management' %}" 
+                   class="text-gray-600 hover:text-gray-900">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Back to List
+                </a>
+            </div>
+        </div>
+
+        {% if messages %}
+        <div class="mb-6">
+            {% for message in messages %}
+            <div class="p-4 mb-4 rounded-lg {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Section Configuration -->
+        <div class="bg-white shadow-md rounded-lg p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Section Configuration</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Basic Information -->
+                <div class="space-y-4">
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Title</h3>
+                        <p class="mt-1 text-sm text-gray-900">{{ section.title }}</p>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Content Type</h3>
+                        <p class="mt-1 text-sm text-gray-900">{{ section.content_type.model }}</p>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Serializer Class</h3>
+                        <p class="mt-1 text-sm text-gray-900">{{ section.serializer_class }}</p>
+                    </div>
+                </div>
+
+                <!-- Display Settings -->
+                <div class="space-y-4">
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Limit</h3>
+                        <p class="mt-1 text-sm text-gray-900">{{ section.limit }}</p>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Order By</h3>
+                        <p class="mt-1 text-sm text-gray-900">{{ section.order_by }}</p>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Status</h3>
+                        <span class="mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                            {% if section.is_active %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                            {{ section.is_active|yesno:"Active,Inactive" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Configuration -->
+            {% if section.filter_config %}
+            <div class="mt-6 border-t pt-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Filter Configuration</h3>
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Filter Group</h4>
+                            <p class="mt-1 text-sm text-gray-900">{{ section.filter_config.name }}</p>
+                        </div>
+                        {% if section.filter_config.description %}
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Description</h4>
+                            <p class="mt-1 text-sm text-gray-900">{{ section.filter_config.description }}</p>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Operator</h4>
+                            <p class="mt-1 text-sm text-gray-900">{{ section.filter_config.operator|title }}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Conditions</h4>
+                            <div class="mt-2 space-y-2">
+                                {% for condition in section.filter_config.conditions.all %}
+                                <div class="bg-white p-3 rounded border">
+                                    <p class="text-sm">
+                                        <span class="font-medium">{{ condition.field_name }}</span>
+                                        <span class="text-gray-500">{{ condition.operator }}</span>
+                                        <span class="text-gray-900">{{ condition.value }}</span>
+                                    </p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Section Preview -->
+        <div class="bg-white shadow-md rounded-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold text-gray-900">Section Preview</h2>
+                <span class="text-sm text-gray-500">Showing {{ items|length }} items</span>
+            </div>
+            
+            {% if items %}
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {% for item in items %}
+                    <div class="bg-white border rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-200">
+                        <!-- Card Image (if exists) -->
+                        {% if item.banner_image %}
+                        <div class="aspect-w-16 aspect-h-9">
+                            <img src="{{ item.banner_image }}" alt="Banner" class="w-full h-48 object-cover">
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Card Content -->
+                        <div class="p-4">
+                            <h3 class="font-medium text-gray-900 mb-2 truncate">
+                                {% if item.title %}
+                                    {{ item.title }}
+                                {% elif item.name %}
+                                    {{ item.name }}
+                                {% else %}
+                                    Item #{{ forloop.counter }}
+                                {% endif %}
+                            </h3>
+                            
+                            {% if item.description %}
+                            <p class="text-sm text-gray-600 line-clamp-2">{{ item.description }}</p>
+                            {% endif %}
+                            
+                            {% if item.status %}
+                            <div class="mt-2">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                    {% if item.status == 'active' %}bg-green-100 text-green-800
+                                    {% elif item.status == 'draft' %}bg-yellow-100 text-yellow-800
+                                    {% elif item.status == 'inactive' %}bg-red-100 text-red-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ item.status|title }}
+                                </span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-12 bg-gray-50 rounded-lg">
+                    <i class="fas fa-info-circle text-4xl text-gray-400 mb-4"></i>
+                    <p class="text-gray-500">No items found matching the section configuration.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add copy button functionality to pre elements
+    document.querySelectorAll('pre').forEach(pre => {
+        const button = document.createElement('button');
+        button.className = 'absolute top-2 right-2 text-gray-500 hover:text-gray-700';
+        button.innerHTML = '<i class="fas fa-copy"></i>';
+        button.onclick = function() {
+            navigator.clipboard.writeText(pre.textContent);
+            button.innerHTML = '<i class="fas fa-check"></i>';
+            setTimeout(() => {
+                button.innerHTML = '<i class="fas fa-copy"></i>';
+            }, 2000);
+        };
+        pre.style.position = 'relative';
+        pre.appendChild(button);
+    });
+});
+</script>
+{% endblock %} 

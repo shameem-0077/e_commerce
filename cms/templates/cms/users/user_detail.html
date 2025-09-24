@@ -1,0 +1,222 @@
+{% extends 'cms/main/base.html' %}
+{% load custom_filters %}
+
+{% block title %}{{ user.get_full_name }} - User Details{% endblock %}
+
+{% block content %}
+<div class="py-4 sm:py-6">
+    <!-- Header with Actions -->
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-semibold text-black">{{ user.get_full_name }}</h1>
+            <p class="mt-1 text-sm text-gray-500">Member since {{ user.date_joined|date:"M d, Y" }}</p>
+        </div>
+        <div class="flex space-x-4">
+            <a href="{% url 'cms:user_edit' user.pk %}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                <i class="fas fa-edit mr-2"></i>
+                Edit User
+            </a>
+            <a href="{% url 'cms:user_management' %}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                Back to Users
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Content (2/3 width) -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- 1. User Information -->
+            <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                <div class="p-6">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">User Information</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Full Name</p>
+                            <p class="mt-1 text-sm font-medium text-gray-900">{{ user.get_full_name }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Email</p>
+                            <p class="mt-1 text-sm font-medium text-gray-900">{{ user.email }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Phone</p>
+                            <p class="mt-1 text-sm font-medium text-gray-900">{{ user.profile.phone|default:"Not provided" }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Account Status</p>
+                            <p class="mt-1">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                    {% if user.is_active %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                    {% if user.is_active %}Active{% else %}Inactive{% endif %}
+                                </span>
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Last Login</p>
+                            <p class="mt-1 text-sm font-medium text-gray-900">{{ user.last_login|date:"M d, Y H:i"|default:"Never" }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Account Created</p>
+                            <p class="mt-1 text-sm font-medium text-gray-900">{{ user.date_joined|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Recent Orders -->
+            <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                <div class="p-6">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Recent Orders</h2>
+                    {% if user.profile.order_set.exists %}
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                {% for order in user.profile.order_set.all|slice:":5" %}
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm font-medium text-gray-900">#{{ order.order_id }}</div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900">{{ order.created_at|date:"M d, Y" }}</div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                            {% if order.current_status == 'pending' %}bg-yellow-100 text-yellow-800
+                                            {% elif order.current_status == 'processing' %}bg-blue-100 text-blue-800
+                                            {% elif order.current_status == 'completed' %}bg-green-100 text-green-800
+                                            {% elif order.current_status == 'cancelled' %}bg-red-100 text-red-800
+                                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                            {{ order.current_status|title }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900">AED {{ order.total_with_tax }}</div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <a href="{% url 'cms:order_view' order.pk %}" class="text-yellow-600 hover:text-yellow-900">View</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-sm text-gray-500">No orders found for this user.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 3. Addresses -->
+            <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                <div class="p-6">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Saved Addresses</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {% for address in user.profile.address_set.all %}
+                        <div class="border rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="text-sm font-medium text-gray-900">{{ address.address_type|title }} Address</h3>
+                                {% if address.is_default %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    Default
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="text-sm text-gray-500">
+                                <p>{{ address.full_name }}</p>
+                                <p>{{ address.address_line1 }}</p>
+                                {% if address.address_line2 %}
+                                <p>{{ address.address_line2 }}</p>
+                                {% endif %}
+                                <p>{{ address.city }}, {{ address.state }} {{ address.postal_code }}</p>
+                                <p>{{ address.country }}</p>
+                                <p class="mt-2">Phone: {{ address.phone }}</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-sm text-gray-500">No addresses found for this user.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar (1/3 width) -->
+        <div class="space-y-6">
+            <!-- Account Statistics -->
+            <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                <div class="p-6">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Account Statistics</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Total Orders</p>
+                            <p class="mt-1 text-2xl font-semibold text-gray-900">{{ user.profile.order_set.count }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Total Spent</p>
+                            <p class="mt-1 text-2xl font-semibold text-gray-900">
+                                AED {{ user.profile.order_set.all|sum_total }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Last Order</p>
+                            <p class="mt-1 text-sm font-medium text-gray-900">
+                                {% with last_order=user.profile.order_set.first %}
+                                    {% if last_order %}
+                                        #{{ last_order.order_id }} ({{ last_order.created_at|date:"M d, Y" }})
+                                    {% else %}
+                                        No orders yet
+                                    {% endif %}
+                                {% endwith %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                <div class="p-6">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Recent Activity</h2>
+                    <div class="flow-root">
+                        <ul class="-mb-8">
+                            {% for order in user.profile.order_set.all|slice:":5" %}
+                            <li>
+                                <div class="relative pb-8">
+                                    {% if not forloop.last %}
+                                    <span class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true"></span>
+                                    {% endif %}
+                                    <div class="relative flex space-x-3">
+                                        <div>
+                                            <span class="h-8 w-8 rounded-full bg-yellow-100 flex items-center justify-center ring-8 ring-white">
+                                                <i class="fas fa-shopping-cart text-yellow-600"></i>
+                                            </span>
+                                        </div>
+                                        <div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
+                                            <div>
+                                                <p class="text-sm text-gray-500">Order #{{ order.order_id }} - {{ order.current_status|title }}</p>
+                                            </div>
+                                            <div class="text-right text-sm whitespace-nowrap text-gray-500">
+                                                <time datetime="{{ order.created_at|date:'c' }}">{{ order.created_at|date:"M d, Y" }}</time>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

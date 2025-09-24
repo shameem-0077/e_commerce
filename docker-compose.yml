@@ -1,0 +1,57 @@
+services:
+  # Memcache
+  memcached:
+    hostname: memcached
+    restart: always
+    image: memcached:1.6.17
+    expose:
+      - "11211"
+
+  # Database
+  db:
+    hostname: db
+    image: postgres:13.5-alpine
+    restart: always
+    env_file: .env
+    ports:
+      - "5447:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # Django APP
+  app:
+    image: django_e_commerce
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ['./scripts/wait-for-it.sh', './scripts/run_app_development.sh']
+    restart: always
+    volumes:
+      - ./:/code
+    depends_on:
+      - db
+      - redis  # Added Redis dependency
+    ports:
+      - "8013:8000"
+    env_file: .env
+    environment:
+      WAIT_FOR: db:5432
+
+  # Redis (Celery Broker)
+  redis:
+    image: redis:7-alpine
+    restart: always
+    expose:
+      - "6379"
+
+  django_q:
+    build: .
+    command: python manage.py qcluster
+    volumes:
+      - ./:/code
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  pgdata:

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Tax Invoice</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 0.8cm;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            page-break-inside: avoid;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        .container {
+            page-break-inside: avoid;
+            page-break-before: avoid;
+            page-break-after: avoid;
+        }
+
+        .card, .section, .totals-box, .products-table, .products-table tr, .products-table td, .products-table th {
+            page-break-inside: avoid;
+        }
+
+        .no-break {
+            page-break-inside: avoid;
+            page-break-before: avoid;
+            page-break-after: avoid;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            font-size: 10px; 
+            color: #222; 
+            background: #f7f7f9; 
+            margin: 0; 
+            padding: 0; 
+            line-height: 1.2;
+        }
+        
+        .container { 
+            max-width: 100%; 
+            margin: 5px auto; 
+            background: #fff; 
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07); 
+            border-radius: 6px; 
+        }
+        
+        .header-bar { 
+            background: #fbbf24; 
+            color: #222; 
+            border-radius: 6px 6px 0 0; 
+            padding: 10px 15px 8px 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+        }
+        
+        .logo { 
+            height: 35px; 
+        }
+        
+        .header-info { 
+            text-align: right; 
+        }
+        
+        .header-title { 
+            font-size: 18px; 
+            font-weight: bold; 
+            letter-spacing: 0.3px; 
+            margin-bottom: 2px; 
+        }
+        
+        .header-trn { 
+            font-size: 10px; 
+            color: #444; 
+        }
+        
+        .section { 
+            padding: 10px 15px 0 15px; 
+        }
+        
+        .section-title { 
+            font-weight: bold; 
+            font-size: 12px; 
+            color: #222; 
+            margin-bottom: 4px; 
+            letter-spacing: 0.2px; 
+        }
+        
+        .info-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-bottom: 8px; 
+        }
+        
+        .info-table td { 
+            padding: 3px 6px; 
+            font-size: 10px; 
+        }
+        
+        .info-table .label { 
+            font-weight: 600; 
+            color: #444; 
+            width: 80px; 
+        }
+        
+        .flex-row { 
+            display: flex; 
+            gap: 15px; 
+        }
+        
+        .flex-col { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 2px; 
+        }
+        
+        .card { 
+            background: #fafbfc; 
+            border-radius: 4px; 
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03); 
+            margin-bottom: 8px; 
+            padding: 8px 10px; 
+        }
+        
+        .products-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 0; 
+            font-size: 9px;
+            table-layout: fixed;
+        }
+        
+        .products-table th { 
+            background: #fbbf24; 
+            color: #222; 
+            font-size: 9px; 
+            font-weight: 700; 
+            border: 1px solid #bfa100; 
+            padding: 4px 4px; 
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        
+        .products-table td { 
+            font-size: 9px; 
+            padding: 4px 4px; 
+            border: 1px solid #bfa100; 
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            vertical-align: top;
+        }
+        
+        .products-table tr:nth-child(even) { 
+            background: #f6f6f6; 
+        }
+        
+        .right { 
+            text-align: right; 
+        }
+        
+        .totals-box {
+            background: #fff;
+            color: #222;
+            border-radius: 6px;
+            width: 250px;
+            float: right;
+            margin-top: 10px;
+            box-shadow: 0 2px 8px rgba(251,191,36,0.10);
+            border: 1px solid #fbbf24;
+            padding: 10px 15px 8px 15px;
+        }
+        
+        .totals-minimal {
+            width: 100%;
+            margin-left: auto;
+            margin-top: 0;
+            border-collapse: separate;
+            border-spacing: 0 4px;
+        }
+        
+        .totals-label {
+            font-size: 10px;
+            color: #888;
+            font-weight: 600;
+            padding-right: 6px;
+            text-align: right;
+        }
+        
+        .totals-value {
+            font-size: 10px;
+            color: #222;
+            font-weight: 600;
+            text-align: right;
+            min-width: 80px;
+        }
+        
+        .totals-separator {
+            border: none;
+            border-top: 1px solid #fbbf24;
+            margin: 0;
+        }
+        
+        .grand-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #222;
+            text-align: right;
+            padding-top: 4px;
+        }
+        
+        .grand-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #222;
+            text-align: right;
+            padding-top: 4px;
+        }
+        
+        .top-info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            background: #f5f5f5;
+            border-radius: 4px;
+            margin: 10px 0 8px 0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+            overflow: hidden;
+        }
+        
+        .top-info-col {
+            flex: 1;
+            padding: 8px 0 6px 0;
+            text-align: center;
+            border-right: 1px solid #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .top-info-col:last-child {
+            border-right: none;
+        }
+        
+        .top-info-label {
+            font-size: 9px;
+            color: #bfa100;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            margin-bottom: 1px;
+            text-transform: uppercase;
+        }
+        
+        .top-info-value {
+            font-size: 12px;
+            font-weight: bold;
+            color: #222;
+        }
+        
+        .footer {
+            clear: both;
+            text-align: center;
+            color: #888;
+            font-size: 9px;
+            margin-top: 20px;
+            padding-bottom: 6px;
+        }
+
+        /* Compact address styles */
+        .address-line {
+            font-size: 9px;
+            line-height: 1.2;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Adjusted table column widths for better PDF fit */
+        .products-table th:nth-child(1) { width: 30%; } /* Product Name */
+        .products-table th:nth-child(2) { width: 12%; } /* SKU */
+        .products-table th:nth-child(3) { width: 15%; } /* Price */
+        .products-table th:nth-child(4) { width: 12%; } /* Discount */
+        .products-table th:nth-child(5) { width: 8%; }  /* Qty */
+        .products-table th:nth-child(6) { width: 12%; } /* Tax */
+        .products-table th:nth-child(7) { width: 11%; } /* Total */
+    </style>
+</head>
+<body>
+<div class="container no-break">
+    <div class="header-bar">
+        <div>
+            <img src="{{ STATIC_ROOT }}/img/adarc-logo.png" class="logo" alt="Adarc Computers">
+        </div>
+        <div class="header-info">
+            <div class="header-title">TAX INVOICE</div>
+            <div class="header-trn">TRN: 65435435</div>
+        </div>
+    </div>
+    <div class="top-info-bar">
+        <div class="top-info-col">
+            <div class="top-info-label">Invoice No</div>
+            <div class="top-info-value">{{ invoice.invoice_number }}</div>
+        </div>
+        <div class="top-info-col">
+            <div class="top-info-label">Order No</div>
+            <div class="top-info-value">{{ invoice.order.order_id }}</div>
+        </div>
+        <div class="top-info-col">
+            <div class="top-info-label">Order Date</div>
+            <div class="top-info-value">{{ invoice.order.created_at|date:'M d, Y' }}</div>
+        </div>
+    </div>
+    <div class="section">
+        <div class="flex-row card">
+            <div class="flex-col" style="flex:1">
+                <span class="section-title">Sold to</span>
+                <p class="address-line">{{ invoice.order.profile.user.get_full_name }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.address_line1 }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.address_line2 }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.city }}, {{ invoice.order.shipping_address.state }} {{ invoice.order.shipping_address.postal_code }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.country }}</p>
+                <p class="address-line">T: {{ invoice.order.shipping_address.phone }}</p>
+            </div>
+            <div class="flex-col" style="flex:1">
+                <span class="section-title">Ship to</span>
+                <p class="address-line">{{ invoice.order.shipping_address.full_name }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.address_line1 }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.address_line2 }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.city }}, {{ invoice.order.shipping_address.state }} {{ invoice.order.shipping_address.postal_code }}</p>
+                <p class="address-line">{{ invoice.order.shipping_address.country }}</p>
+                <p class="address-line">T: {{ invoice.order.shipping_address.phone }}</p>
+            </div>
+        </div>
+        <div class="flex-row card">
+            <div class="flex-col" style="flex:1">
+                <span class="section-title">Payment Method</span>
+                <p class="address-line">
+                    {% if invoice.order.is_cash_on_delivery %}
+                        Cash on Delivery
+                    {% else %}
+                        Credit / Debit Card
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <div class="card">
+            <div class="section-title">Order Items</div>
+            <table class="products-table">
+                <thead>
+                    <tr>
+                        <th>Product Name</th>
+                        <th>SKU</th>
+                        <th>Price (excl. tax)</th>
+                        <th>Discount</th>
+                        <th>Qty</th>
+                        <th>Tax</th>
+                        <th>Total (incl. tax)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order_items %}
+                    <tr>
+                        <td>{{ item.product.name }}</td>
+                        <td>{{ item.product.sku }}</td>
+                        <td class="right">AED {{ item.total_amount_without_tax|floatformat:2 }}</td>
+                        <td class="right">AED {{ item.total_discount|floatformat:2 }}</td>
+                        <td class="right">{{ item.quantity }}</td>
+                        <td class="right">AED {{ item.total_tax|default:'0.00' }}</td>
+                        <td class="right">AED {{ item.total_amount|floatformat:2 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="totals-box">
+                <table class="totals-minimal">
+                    <tr>
+                        <td class="totals-label">Subtotal (excl. tax)</td>
+                        <td class="totals-value">AED {{ invoice.order.get_total_price_without_tax|floatformat:2 }}</td>
+                    </tr>
+                    <tr>
+                        <td class="totals-label">Tax</td>
+                        <td class="totals-value">AED {{ invoice.order.total_tax|floatformat:2 }}</td>
+                    </tr>
+                    <tr>
+                        <td class="totals-label">Shipping & Handling</td>
+                        <td class="totals-value">AED {{ invoice.order.total_shipping_cost|floatformat:2 }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2"><hr class="totals-separator"></td>
+                    </tr>
+                    <tr>
+                        <td class="grand-label">Grand Total (incl. tax)</td>
+                        <td class="grand-value">AED {{ invoice.order.total_with_tax|floatformat:2 }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="footer">
+        Thank you for your business!<br>
+        This is a computer-generated invoice. No signature is required.
+    </div>
+</div>
+</body>
+</html> 

@@ -1,0 +1,752 @@
+{% extends 'cms/main/base.html' %}
+{% load static %}
+{% load form_filters %}
+{% load mptt_tags %}
+{% load crispy_forms_tags %}
+
+{% block title %}{% if product %}Edit{% else %}Create{% endif %} Product{% endblock %}
+
+{% block extra_css %}
+    
+{% endblock %}
+
+{% block content %}
+<style>
+    /* Bootstrap Dual Listbox Custom Styles */
+    .bootstrap-duallistbox-container {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 1rem;
+        min-height: 400px;
+    }
+    
+    .bootstrap-duallistbox-container .btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        border-radius: 0.375rem;
+        transition: all 0.2s;
+    }
+    
+    .bootstrap-duallistbox-container .btn-default {
+        background-color: white;
+        color: #374151;
+        border: 1px solid #d1d5db;
+    }
+    
+    .bootstrap-duallistbox-container .btn-default:hover {
+        background-color: #f9fafb;
+        color: #111827;
+    }
+    
+    .bootstrap-duallistbox-container select {
+        width: 100%;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        min-height: 400px;
+    }
+    
+    .bootstrap-duallistbox-container select:focus {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        outline: none;
+    }
+    
+    .bootstrap-duallistbox-container .info-container {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin-top: 0.5rem;
+    }
+    
+    .bootstrap-duallistbox-container .clear1,
+    .bootstrap-duallistbox-container .clear2 {
+        color: #d97706;
+    }
+    
+    .bootstrap-duallistbox-container .clear1:hover,
+    .bootstrap-duallistbox-container .clear2:hover {
+        color: #b45309;
+    }
+    
+    .bootstrap-duallistbox-container .moveall,
+    .bootstrap-duallistbox-container .removeall {
+        background-color: #fef3c7;
+        color: #b45309;
+        border-color: #fcd34d;
+    }
+    
+    .bootstrap-duallistbox-container .moveall:hover,
+    .bootstrap-duallistbox-container .removeall:hover {
+        background-color: #fde68a;
+    }
+    
+    .bootstrap-duallistbox-container .move,
+    .bootstrap-duallistbox-container .remove {
+        background-color: white;
+        color: #374151;
+        border-color: #d1d5db;
+    }
+    
+    .bootstrap-duallistbox-container .move:hover,
+    .bootstrap-duallistbox-container .remove:hover {
+        background-color: #f9fafb;
+    }
+    
+    .bootstrap-duallistbox-container .filter {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    
+    .bootstrap-duallistbox-container .filter:focus {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        outline: none;
+    }
+    
+    .bootstrap-duallistbox-container .box1,
+    .bootstrap-duallistbox-container .box2 {
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+    
+    .bootstrap-duallistbox-container .box-header {
+        padding: 0.75rem 1rem;
+        background-color: #f9fafb;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .bootstrap-duallistbox-container .box-header h3 {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+        margin: 0;
+    }
+    
+    .bootstrap-duallistbox-container .box-content {
+        padding: 1rem;
+    }
+    
+    .bootstrap-duallistbox-container .box-content select {
+        max-height: 15rem;
+        overflow-y: auto;
+    }
+    
+    .bootstrap-duallistbox-container .box-content select option {
+        padding: 0.5rem;
+    }
+    
+    .bootstrap-duallistbox-container .box-content select option:checked {
+        background-color: #fef3c7;
+        color: #b45309;
+    }
+    
+    .bootstrap-duallistbox-container .box-content select option:hover {
+        background-color: #f9fafb;
+    }
+    
+    .bootstrap-duallistbox-container .box-content select option:disabled {
+        color: #9ca3af;
+        cursor: not-allowed;
+    }
+    
+    .bootstrap-duallistbox-container .box-content select option:disabled:checked {
+        background-color: #f3f4f6;
+        color: #9ca3af;
+    }
+</style>
+<div class="min-h-screen bg-gray-50 py-6">
+    <div class=" mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-6 flex justify-between items-center">
+            <h3 class="text-xl font-semibold text-gray-900">
+                {% if product %}Edit{% else %}Create New{% endif %} Product
+            </h3>
+            <a href="{% url 'cms:product_management' %}?{{ request.GET.urlencode }}" 
+               class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Products
+            </a>
+        </div>
+
+        {% crispy form %}
+    </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tabName = urlParams.get('tab');
+  
+        if (tabName) {
+            const tabTrigger = document.querySelector(`a[href="#${tabName}"]`);
+            if (tabTrigger) {
+                tabTrigger.click();
+            }
+        }
+  
+        // Also update URL param when user clicks a tab manually
+        const allTabLinks = document.querySelectorAll('[data-toggle="tab"], [data-bs-toggle="tab"]');
+        allTabLinks.forEach(link => {
+            link.addEventListener("click", function (e) {
+                const tabId = e.target.getAttribute("href").substring(1);  // Remove the #
+                const url = new URL(window.location);
+                url.searchParams.set('tab', tabId);
+                history.replaceState(null, '', url);  // Replace without reloading
+            });
+        });
+    });
+</script>
+
+
+<script>
+    $(function () {
+      // Initialize jsTree
+      $('#plugins4').jstree({
+        'core': {
+          'data': {
+            'url': '{% url "cms:get_category_tree" %}',
+            'dataType': 'json'
+          },
+          'themes': {
+            'variant': 'large'
+          }
+        },
+        'plugins': ['checkbox', 'search']
+      });
+  
+      // Debounced search
+      let to = false;
+      $('#plugins4_q').keyup(function () {
+        if (to) clearTimeout(to);
+        to = setTimeout(function () {
+          const v = $('#plugins4_q').val();
+          $('#plugins4').jstree(true).search(v);
+        }, 250);
+      });
+  
+      // Preselect categories on tree ready
+      $('#plugins4').on('ready.jstree', function () {
+        const selected = $('#category-hidden-init').val();  // Hidden field with comma-separated UUIDs
+        if (selected) {
+          const ids = selected.split(',');
+          const tree = $('#plugins4').jstree(true);
+          ids.forEach(id => {
+            if (id) {
+              tree.select_node(id);
+            }
+          });
+          syncHiddenInputs(ids); // Populate <input name="categories"> fields
+        }
+      });
+  
+      // Update hidden inputs when category selection changes
+      $('#plugins4').on("changed.jstree", function (e, data) {
+        const selectedIds = data.selected.filter(id => id);
+        syncHiddenInputs(selectedIds);
+      });
+  
+      // Helper: Sync hidden inputs
+      function syncHiddenInputs(ids) {
+        const container = $('#category-hidden-container');
+        container.empty();
+        ids.forEach(id => {
+          container.append(
+            $('<input>', {
+              type: 'hidden',
+              name: 'categories',
+              value: id
+            })
+          );
+        });
+      }
+    });
+  </script>
+  
+
+<script>
+    $(document).ready(function () {
+      const $modelnameField = $('#id_model_name');
+
+      const $variantSelect = $('#variant-options-select');
+
+      // Initialize dual listbox
+      $variantSelect.bootstrapDualListbox({
+        nonSelectedListLabel: 'Available Variant Options',
+        selectedListLabel: 'Selected Variant Options',
+        preserveSelectionOnMove: 'moved',
+        moveOnSelect: false,
+        filterPlaceHolder: 'Search...',
+        infoText: 'Showing all {0}',
+        infoTextEmpty: 'Empty list',
+        infoTextFiltered: '<span class="label label-warning">Filtered</span> {0} from {1}'
+      });
+
+      // Disable Dual Listbox select elements
+      function disableDualListbox(disabled = true) {
+        if (disabled) {
+          $('.bootstrap-duallistbox-container').find('div, select, button').prop('disabled', true);
+        } else {
+          $('.bootstrap-duallistbox-container').find('div, select, button').prop('disabled', false);
+        }
+      }
+
+      // Enable/disable based on select value
+      function toggleDualListbox() {
+        if ($modelnameField.val() && $modelnameField.val() !== '') {
+            console.log('modelnameField.val()', $modelnameField.val());
+            disableDualListbox(false);
+        } else {
+            disableDualListbox(true);
+        }
+      }
+
+      // Initial check
+      toggleDualListbox();
+
+      // Watch for changes in select field
+      $modelnameField.on('change', toggleDualListbox);
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+      $('#badges-select').bootstrapDualListbox({
+        nonSelectedListLabel: 'Available Badges',
+        selectedListLabel: 'Selected Badges',
+        preserveSelectionOnMove: 'moved',
+        moveOnSelect: false,
+        filterPlaceHolder: 'Search...',
+        infoText: 'Showing all {0}',
+        infoTextEmpty: 'Empty list',
+        infoTextFiltered: '<span class="label label-warning">Filtered</span> {0} from {1}'
+      });
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+      $('#features-select').bootstrapDualListbox({
+        nonSelectedListLabel: 'Available Features',
+        selectedListLabel: 'Selected Features',
+        preserveSelectionOnMove: 'moved',
+        moveOnSelect: false,
+        filterPlaceHolder: 'Search...',
+        infoText: 'Showing all {0}',
+        infoTextEmpty: 'Empty list',
+        infoTextFiltered: '<span class="label label-warning">Filtered</span> {0} from {1}'
+      });
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+        $('#common-points-select option').prop('selected', true);
+        $('#common-points-select').bootstrapDualListbox({
+            nonSelectedListLabel: 'Available Common Points',
+            selectedListLabel: 'Selected Common Points',
+            preserveSelectionOnMove: 'moved',
+            moveOnSelect: false,
+            filterPlaceHolder: 'Search...',
+            infoText: 'Showing all {0}',
+            infoTextEmpty: 'Empty list',
+            infoTextFiltered: '<span class="label label-warning">Filtered</span> {0} from {1}'
+        });
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('product_images_input');
+    const previewContainer = document.getElementById('image-preview');
+    const uploadedContainer = document.getElementById('uploaded-images');
+    const orderInput = document.getElementById("image_order");
+    let currentFiles = [];
+
+    // Initialize image order for existing products
+    function initializeImageOrder() {
+        const ids = [];
+        
+        // Get existing uploaded images in their current order
+        uploadedContainer.querySelectorAll("[data-image-id]").forEach(el => {
+            ids.push(el.dataset.imageId);
+        });
+        
+        // Set the initial order
+        if (ids.length > 0) {
+            orderInput.value = ids.join(",");
+        }
+    }
+
+    // Initialize order on page load
+    initializeImageOrder();
+
+    // File input change → add preview
+    if (input && previewContainer) {
+        input.addEventListener('change', function (event) {
+            const newFiles = Array.from(event.target.files);
+            currentFiles = currentFiles.concat(newFiles);
+            updatePreview();
+            updateFileInput();
+            updateImageOrder();
+        });
+    }
+
+    // Render preview images
+    function updatePreview() {
+        previewContainer.innerHTML = '';
+        currentFiles.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const container = document.createElement('div');
+                container.className = 'relative w-24 h-24 group';
+                container.dataset.previewIndex = index;
+
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.className = 'object-cover w-full h-full rounded shadow';
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.className = 'remove-preview-btn absolute -top-2 -right-2 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center text-xs transition-colors duration-200 shadow-lg';
+                closeBtn.innerHTML = '✕';
+                closeBtn.title = 'Remove image';
+                closeBtn.dataset.fileIndex = index;
+
+                const starBtn = document.createElement('button');
+                starBtn.type = 'button';
+                starBtn.className = 'set-preview-primary-btn absolute inset-0 m-auto w-8 h-8 bg-gray-800 hover:bg-gray-900 text-white rounded-full flex items-center justify-center text-sm transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg';
+                starBtn.innerHTML = '☆';
+                starBtn.title = 'Set as Primary';
+                starBtn.dataset.fileIndex = index;
+
+                // Remove event
+                closeBtn.addEventListener('click', function () {
+                    if (confirm('Are you sure you want to remove this image?')) {
+                        currentFiles.splice(index, 1);
+                        updatePreview();
+                        updateFileInput();
+                        updateImageOrder();
+                    }
+                });
+
+                // Primary event
+                starBtn.addEventListener('click', function () {
+                    document.querySelectorAll('.set-preview-primary-btn').forEach(btn => {
+                        btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                        btn.classList.add('bg-gray-800', 'hover:bg-gray-900');
+                        btn.innerHTML = '☆';
+                        btn.title = 'Set as Primary';
+                    });
+                    starBtn.classList.remove('bg-gray-800', 'hover:bg-gray-900');
+                    starBtn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+                    starBtn.innerHTML = '⭐';
+                    starBtn.title = 'Primary Image';
+                    
+                    // Update image order to reflect primary image change
+                    updateImageOrder();
+                });
+
+                container.appendChild(img);
+                container.appendChild(closeBtn);
+                container.appendChild(starBtn);
+                previewContainer.appendChild(container);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // Sync input.files with currentFiles
+    function updateFileInput() {
+        const dt = new DataTransfer();
+        currentFiles.forEach(file => dt.items.add(file));
+        input.files = dt.files;
+    }
+
+    // ✅ Correctly update order input
+    function updateImageOrder() {
+        const ids = [];
+
+        // Read in DOM order (uploaded first, then previews)
+        uploadedContainer.querySelectorAll("[data-image-id]").forEach(el => {
+            ids.push(el.dataset.imageId);
+        });
+
+        previewContainer.querySelectorAll("[data-preview-index]").forEach((el) => {
+            ids.push("new_" + el.dataset.previewIndex);
+        });
+
+        orderInput.value = ids.join(",");
+        console.log('Updated image order:', orderInput.value); // Debug log
+        
+        // Debug: Log current state
+        debugImageState();
+    }
+    
+    // Debug function to log current image state
+    function debugImageState() {
+        console.log('=== Image State Debug ===');
+        console.log('Uploaded images:', uploadedContainer.querySelectorAll("[data-image-id]").length);
+        console.log('Preview images:', previewContainer.querySelectorAll("[data-preview-index]").length);
+        console.log('Current files:', currentFiles.length);
+        console.log('Order input value:', orderInput.value);
+        console.log('=======================');
+    }
+    
+    // Validate and clean image order
+    function validateImageOrder() {
+        const orderValue = orderInput.value;
+        if (!orderValue) return;
+        
+        const ids = orderValue.split(',').filter(id => id.trim() !== '');
+        const validIds = [];
+        
+        // Validate existing image IDs
+        ids.forEach(id => {
+            if (id.startsWith('new_')) {
+                // New image - check if index is valid
+                const index = parseInt(id.replace('new_', ''));
+                if (!isNaN(index) && index >= 0 && index < currentFiles.length) {
+                    validIds.push(id);
+                }
+            } else {
+                // Existing image - check if it exists in DOM
+                const imageElement = document.querySelector(`[data-image-id="${id}"]`);
+                if (imageElement) {
+                    validIds.push(id);
+                }
+            }
+        });
+        
+        // Update order input with cleaned values
+        orderInput.value = validIds.join(',');
+        console.log('Cleaned image order:', orderInput.value);
+    }
+
+    // Handle image removal and update order
+    function handleImageRemoval(imageId) {
+        // Remove from DOM
+        const imageContainer = document.querySelector(`[data-image-id="${imageId}"]`);
+        if (imageContainer) {
+            imageContainer.remove();
+        }
+        // Update order after removal
+        updateImageOrder();
+    }
+
+    // Ensure primary image is first in order
+    function ensurePrimaryImageFirst() {
+        const primaryImage = uploadedContainer.querySelector('.set-primary-btn.bg-yellow-500');
+        if (primaryImage) {
+            const imageContainer = primaryImage.closest('.relative');
+            if (imageContainer && uploadedContainer.firstChild !== imageContainer) {
+                uploadedContainer.insertBefore(imageContainer, uploadedContainer.firstChild);
+                updateImageOrder();
+            }
+        }
+    }
+
+    // ✅ Make lists connected and sortable
+    Sortable.create(uploadedContainer, {
+        animation: 150,
+        group: "images",
+        onSort: function() {
+            updateImageOrder();
+            // Ensure primary image stays first after sorting
+            setTimeout(ensurePrimaryImageFirst, 100);
+        }
+    });
+
+    Sortable.create(previewContainer, {
+        animation: 150,
+        group: "images",
+        onSort: updateImageOrder
+    });
+
+    // Run once
+    updateImageOrder();
+    validateImageOrder();
+    
+    // Ensure image order is set before form submission
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            // Update image order one final time before submission
+            updateImageOrder();
+            validateImageOrder();
+            
+            // Validate that we have at least one image if this is a new product
+            const hasExistingImages = uploadedContainer.querySelectorAll("[data-image-id]").length > 0;
+            const hasNewImages = currentFiles.length > 0;
+            
+            if (!hasExistingImages && !hasNewImages) {
+                e.preventDefault();
+                alert('Please upload at least one product image.');
+                return false;
+            }
+        });
+    }
+});
+</script>
+
+
+
+<script>
+    function toggleSection(header) {
+        // Close all sections
+        document.querySelectorAll('.section-content').forEach(content => {
+            content.classList.add('hidden');
+        });
+        document.querySelectorAll('.section-header .fa-chevron-down').forEach(icon => {
+            icon.classList.remove('rotate-180');
+        });
+        
+        // Open clicked section
+        const content = header.nextElementSibling;
+        const icon = header.querySelector('.fa-chevron-down');
+        content.classList.remove('hidden');
+        icon.classList.add('rotate-180');
+    }
+
+    // Initialize first section as open
+    document.addEventListener('DOMContentLoaded', function() {
+        const firstSection = document.querySelector('.form-section');
+        if (firstSection) {
+            const header = firstSection.querySelector('.section-header');
+            const content = firstSection.querySelector('.section-content');
+            const icon = header.querySelector('.fa-chevron-down');
+            content.classList.remove('hidden');
+            icon.classList.add('rotate-180');
+        }
+    });
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+      // Get the URL pattern from Django
+      
+      document.querySelectorAll(".set-primary-btn").forEach(button => {
+        button.addEventListener("click", function () {
+          const imageId = this.getAttribute("data-image-id");
+          const urlPattern = this.getAttribute("data-url-template");
+  
+              fetch(urlPattern, {
+                  method: "POST",
+                  headers: {
+                      "Content-Type": "application/json",
+                      "X-CSRFToken": getCSRFToken(),
+                  },
+                  body: {}
+              })
+              .then(response => response.json())
+              .then(data => {
+                  if (data.success === true) {
+                      highlightPrimaryButton(imageId);
+                      window.location.href = data?.redirect_url
+                  } else {
+                      alert(data.message);
+                  }
+              })
+              .catch(error => {
+                  console.error("Error:", error);
+                  alert(`An error occurred.${error}`);
+              });
+          });
+      });
+  
+      function getCSRFToken() {
+          return document.cookie
+              .split('; ')
+              .find(row => row.startsWith('csrftoken='))
+              ?.split('=')[1];
+      }
+  
+      function highlightPrimaryButton(selectedId) {
+          document.querySelectorAll(".set-primary-btn").forEach(btn => {
+              btn.classList.remove("bg-yellow-500", "hover:bg-yellow-600");
+              btn.classList.add("bg-gray-800", "hover:bg-gray-900");
+              btn.innerHTML = "☆";
+              btn.title = "Set as Primary";
+          });
+  
+          const selectedBtn = document.querySelector(`.set-primary-btn[data-image-id='${selectedId}']`);
+          if (selectedBtn) {
+              selectedBtn.classList.remove("bg-gray-800", "hover:bg-gray-900");
+              selectedBtn.classList.add("bg-yellow-500", "hover:bg-yellow-600");
+              selectedBtn.innerHTML = "⭐";
+              selectedBtn.title = "Primary Image";
+          }
+          
+          // Update image order to reflect primary image change
+          if (typeof updateImageOrder === 'function') {
+              updateImageOrder();
+          }
+      }
+  });
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+      // Remove Image Logic
+      document.querySelectorAll(".remove-image-btn").forEach(button => {
+          button.addEventListener("click", function () {
+              const imageId = this.dataset.imageId;
+              const urlPattern = this.getAttribute("data-url-template");
+
+  
+              if (!confirm("Are you sure you want to delete this image?")) return;
+  
+              fetch(urlPattern, {
+                  method: "POST",
+                  headers: {
+                      "X-CSRFToken": getCSRFToken(),
+                  }
+              })
+              .then(response => response.json())
+              .then(data => {
+                  if (data.success === true) {
+                      // Remove the image container from DOM
+                      const imageContainer = button.closest('.relative');
+                      if (imageContainer) {
+                          imageContainer.remove();
+                      }
+                      // Update image order after removal
+                      if (typeof updateImageOrder === 'function') {
+                          updateImageOrder();
+                      }
+                      // Optional: Show a brief success message
+                      console.log("Image deleted successfully.");
+                  } else {
+                      alert("Failed to delete image.");
+                  }
+              })
+              .catch(error => {
+                  console.error("Error:", error);
+                  alert("An error occurred.");
+              });
+          });
+      });
+  
+      // CSRF helper
+      function getCSRFToken() {
+          return document.cookie
+              .split("; ")
+              .find(row => row.startsWith("csrftoken="))
+              ?.split("=")[1];
+      }
+  });
+  </script>
+
+
+
+
+{% endblock %}

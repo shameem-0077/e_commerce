@@ -1,0 +1,755 @@
+{% extends 'cms/main/base.html' %}
+{% load custom_filters %}
+{% load form_filters %}
+{% load crispy_forms_tags %}
+
+{% block title %}Order #{{ order.id }} - Adarc Computers CMS{% endblock %}
+
+{% block content %}
+<div class="py-4 sm:py-6">
+    <!-- Header with Actions -->
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-semibold text-black">Order #{{ order.order_id }} {% if order.is_for_gift %}- <span class="p-2 rounded-full bg-red-100 text-red-800">Gift order</span>{% endif %}</h1>
+            <p class="mt-1 text-sm text-gray-500">Placed on {{ order.created_at|date:"M d, Y" }}</p>
+        </div>
+        <div class="flex space-x-4">
+            {% if invoice %}
+            <a href="{% url 'cms:invoice_view' invoice.pk %}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                View Invoice
+            </a>
+            {% else %}
+                <a href="{% url 'cms:generate_invoice' order.pk %}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                    <i class="fas fa-file-invoice mr-2"></i>
+                    Generate Invoice
+                </a>
+            {% endif %}
+            <a href="{% url 'cms:order_management' %}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                Back to Orders
+            </a>
+        </div>
+    </div>
+
+    <!-- Order Details Tab Content -->
+    <div id="order-details-content" class="tab-content">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Main Content (2/3 width) -->
+            <div class="lg:col-span-3 space-y-6">
+                <!-- ordered items -->
+                <!-- <iframe src="{% url 'cms:order_item_management' %}?order={{ order.pk }}" width="100%" height="600px" style="border:none; overflow-y: scroll;"></iframe> -->
+                <!-- order update form -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4">Update Order</h2>
+                        {% crispy form %}
+                    </div>
+                </div>
+
+                <!-- Order Items Section -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-6">Order Items - {{ order_item_count }}</h2>
+                        <div class="space-y-6">
+                            <form method="post" id="order-item-status-update-form" action="{% url 'cms:update_single_order_item_status' order.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="delete_history_id" id="delete_history_id">
+                                {{ formset.management_form }}
+                                {% for form in formset %}
+                                    {{ form.id }}
+                                    <div class="border border-gray-200 rounded-lg p-4">
+                                        <div class="flex items-start space-x-4">
+                                            <!-- Product Image -->
+                                            <div class="flex-shrink-0">
+                                                {% if form.instance.product.get_primary_image %}
+                                                    <img src="{{ form.instance.product.get_primary_image.attachment.url }}" alt="{{ form.instance.product.name }}" class="h-20 w-20 object-cover rounded-lg">
+                                                {% else %}
+                                                    <div class="h-20 w-20 bg-gray-200 rounded-lg flex items-center justify-center">
+                                                        <i class="fas fa-image text-gray-400"></i>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <!-- Product Details -->
+                                            <div class="flex-1 min-w-0">
+                                                <h3 class="text-lg font-medium text-gray-900">{{ form.instance.product.name }}</h3>
+                                                <p class="text-sm text-gray-500">SKU: {{ form.instance.product.sku }}</p>
+                                                <div class="mt-2 flex items-center space-x-4">
+                                                    <span class="text-sm text-gray-500">Qty: {{ form.instance.quantity }}</span>
+                                                    <span class="text-sm text-gray-500">Price: AED {{ form.instance.price }}</span>
+                                                    <span class="text-sm font-medium text-gray-900">Total: AED {{ form.instance.total_amount }}</span>
+                                                    <span class="text-sm font-medium text-gray-900">ID: {{ form.instance.pk }}</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Current Status -->
+                                            <div class="flex-shrink-0">
+                                                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium 
+                                                    {% if form.instance.status == 'completed' %}bg-blue-100 text-blue-800
+                                                    {% elif form.instance.status == 'confirmed' %}bg-yellow-100 text-yellow-800
+                                                    {% elif form.instance.status == 'shipped' %}bg-purple-100 text-purple-800
+                                                    {% elif form.instance.status == 'out_for_delivery' %}bg-orange-100 text-orange-800
+                                                    {% elif form.instance.status == 'delivered' %}bg-green-100 text-green-800
+                                                    {% elif 'cancel' in form.instance.status %}bg-red-100 text-red-800
+                                                    {% elif 'return' in form.instance.status %}bg-pink-100 text-pink-800
+                                                    {% elif 'replacement' in form.instance.status %}bg-indigo-100 text-indigo-800
+                                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                                    {{ form.instance.get_status_display }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Status Edit Form -->
+                                        <div class="mt-4 pt-4 border-t border-gray-200">
+                                            <h4 class="text-sm font-medium text-gray-700 mb-3">Manage Status History</h4>
+                                            
+                                            {% crispy form %}
+                                        </div>
+
+                                        <!-- Status History -->
+                                        {% if form.instance.order_item_status_histories.all %}
+                                        <div class="mt-4 pt-4 border-t border-gray-200">
+                                            <h4 class="text-sm font-medium text-gray-700 mb-4 flex items-center">
+                                                <i class="fas fa-history text-gray-500 mr-2"></i>
+                                                Status History
+                                            </h4>
+                                            
+                                            <!-- Horizontal Timeline -->
+                                            <div class="relative">
+                                                <!-- Timeline line -->
+                                                <div class="absolute top-6 left-0 right-0 h-0.5 bg-gray-200"></div>
+                                                
+                                                <div class="flex items-start space-x-6 overflow-x-auto pb-2">
+                                                    {% for history in form.instance.order_item_status_histories.all|dictsort:"updated_at" %}
+                                                    <div class="flex flex-col items-center flex-shrink-0 relative group">
+                                                        <!-- Status Circle -->
+                                                        <div class="relative z-10 w-12 h-12 rounded-full flex items-center justify-center text-sm font-medium shadow-sm border-2 border-white group-hover:bg-opacity-80 transition-all duration-200
+                                                            {% if history.status == form.instance.get_status_display %}bg-yellow-500 text-white ring-2 ring-yellow-300
+                                                            {% elif history.status == 'completed' %}bg-blue-500 text-white
+                                                            {% elif history.status == 'confirmed' %}bg-yellow-500 text-white
+                                                            {% elif history.status == 'shipped' %}bg-purple-500 text-white
+                                                            {% elif history.status == 'out_for_delivery' %}bg-orange-500 text-white
+                                                            {% elif history.status == 'delivered' %}bg-green-500 text-white
+                                                            {% elif 'cancel' in history.status %}bg-red-500 text-white
+                                                            {% elif 'return' in history.status %}bg-pink-500 text-white
+                                                            {% elif 'replacement' in history.status %}bg-indigo-500 text-white
+                                                            {% else %}bg-gray-500 text-white{% endif %}">
+                                                            
+                                                            <!-- Content that shows normally -->
+                                                            <div class="group-hover:opacity-0 transition-opacity duration-200">
+                                                                {% if history.status == order_item.get_status_display %}
+                                                                    <i class="fas fa-check text-sm"></i>
+                                                                {% else %}
+                                                                    {{ forloop.counter }}
+                                                                {% endif %}
+                                                            </div>
+
+                                                            <!-- Delete Button (appears inside circle on hover) -->
+                                                            <button type="button"
+                                                                    class="absolute inset-0 w-full h-full bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center text-sm hover:bg-red-600"
+                                                                    title="Delete this status"
+                                                                    data-toggle="modal"
+                                                                    data-target="#deleteStatusModal"
+                                                                    data-history-id="{{ history.pk }}">
+                                                                <i class="fas fa-times"></i>
+                                                            </button>
+                                                        </div>
+                                                        
+                                                        <!-- Status Info -->
+                                                        <div class="mt-2 text-center w-24">
+                                                            <div class="text-xs font-medium text-gray-900 capitalize leading-tight">{{ history.status|title }}</div>
+                                                            <div class="text-xs text-gray-500 mt-1">{{ history.created_at|date:"M d" }}</div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Connector Line -->
+                                                    {% if not forloop.last %}
+                                                    <div class="flex-shrink-0 w-6 h-0.5 bg-gray-300 mt-6"></div>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                {% empty %}
+                                    <div class="text-center py-8">
+                                        <i class="fas fa-shopping-cart text-4xl text-gray-300 mb-4"></i>
+                                        <p class="text-gray-500">No items found for this order.</p>
+                                    </div>
+                                {% endfor %}
+                            </form>
+                            <button type="submit" form="order-item-status-update-form" class="inline-flex items-center justify-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 w-full">
+                                Update Status
+                            </button>
+                            
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1. Order Information -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4">Order Information</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Order ID</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">#{{ order.order_id }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Order Date</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.created_at|date:"M d, Y" }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Order Status</p>
+                                <p class="mt-1">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        {% if order.current_status == 'pending' %}bg-yellow-100 text-yellow-800
+                                        {% elif order.current_status == 'processing' %}bg-blue-100 text-blue-800
+                                        {% elif order.current_status == 'completed' %}bg-green-100 text-green-800
+                                        {% elif order.current_status == 'cancelled' %}bg-red-100 text-red-800
+                                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ order.get_current_status_display }}
+                                    </span>
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Last Updated</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.updated_at|date:"M d, Y" }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Delivery Method</p>
+                                <p class="mt-1">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        {% if order.is_self_pickup %}bg-purple-100 text-purple-800
+                                        {% else %}bg-blue-100 text-blue-800{% endif %}">
+                                        {% if order.is_self_pickup %}
+                                            <i class="fas fa-store mr-1"></i> Self Pickup
+                                        {% else %}
+                                            <i class="fas fa-truck mr-1"></i> Delivery
+                                        {% endif %}
+                                    </span>
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Payment Method</p>
+                                <p class="mt-1">
+                                    <div>
+                                        <p class="mt-1 text-sm font-medium text-gray-900">
+                                            {% if order.is_cash_on_delivery %}Cash on Delivery{% else %}{{ transaction.payment_gateway|title|default:"N/A" }}{% endif %}
+                                        </p>
+                                    </div>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Email Status Section -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4 flex items-center">
+                            <i class="fas fa-envelope text-blue-500 mr-2"></i>
+                            Email Status
+                        </h2>
+                        <div class="space-y-4">
+                            <!-- Show actual sent emails from database -->
+                            {% if mails %}
+                                <div class="mb-4">
+                                    <h3 class="text-sm font-medium text-gray-700 mb-3">Sent Emails</h3>
+                                    {% for mail in mails %}
+                                    <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg mb-3">
+                                        <div class="flex items-center space-x-3">
+                                            <div class="flex-shrink-0">
+                                                {% if mail.sent %}
+                                                    <i class="fas fa-check-circle text-green-500 text-xl"></i>
+                                                {% else %}
+                                                    <i class="fas fa-clock text-yellow-500 text-xl"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <h3 class="text-sm font-medium text-gray-900">{{ mail.subject }}</h3>
+                                                <p class="text-sm text-gray-500">To: {{ mail.to_address }}</p>
+                                                <p class="text-xs text-gray-400 mt-1">
+                                                    {% if mail.sent %}
+                                                        <span class="text-green-600">✓ Sent</span>
+                                                        {% if mail.last_attempt %}
+                                                            <span class="text-gray-500">• {{ mail.last_attempt|date:"M d, Y H:i" }}</span>
+                                                        {% endif %}
+                                                    {% else %}
+                                                        <span class="text-yellow-600">⏳ Pending</span>
+                                                        {% if mail.last_attempt %}
+                                                            <span class="text-gray-500">• Last attempt: {{ mail.last_attempt|date:"M d, Y H:i" }}</span>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </p>
+                                                {% if mail.error_message %}
+                                                <p class="text-xs text-red-500 mt-1">
+                                                    <i class="fas fa-exclamation-triangle mr-1"></i>{{ mail.error_message|truncatechars:100 }}
+                                                </p>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            {% if mail.sent %}
+                                                <form method="post" action="{% url 'cms:send_order_email' mail.pk %}" class="inline">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="email_type" value="resend">
+                                                    <input type="hidden" name="mail_id" value="{{ mail.id }}">
+                                                    <button type="submit" class="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                                        <i class="fas fa-redo mr-1"></i>Resend
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <form method="post" action="{% url 'cms:send_order_email' mail.pk %}" class="inline">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="email_type" value="retry">
+                                                    <input type="hidden" name="mail_id" value="{{ mail.id }}">
+                                                    <button type="submit" class="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                                                        <i class="fas fa-paper-plane mr-1"></i>Send Now
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Account Information -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4">Account Information</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Customer Name</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.profile.user.get_full_name }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Email</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.profile.user.email }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Phone</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.profile.phone }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Account Created</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.profile.user.date_joined|date:"M d, Y" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Address Information -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4">Address Information</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-500 mb-2">Shipping Address</h3>
+                                <div class="text-sm text-gray-900">
+                                    <p>{{ order.shipping_address.full_name }}</p>
+                                    <p>{{ order.shipping_address.street_address }}</p>
+                                    <p>{{ order.shipping_address.building_name }}</p>
+                                    <p>{{ order.shipping_address.apartment_address }}</p>
+                                    <p>{{ order.shipping_address.city }}, {{ order.shipping_address.region }}, {{ order.shipping_address.postal_code }}</p>
+                                    <p>{{ order.shipping_address.country }}</p>
+                                    <p>Phone: {{ order.shipping_address.country_code }} {{ order.shipping_address.telephone }}</p>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-500 mb-2">Billing Address</h3>
+                                <div class="text-sm text-gray-900">
+                                    <p>{{ order.billing_address.full_name }}</p>
+                                    <p>{{ order.billing_address.street_address }}</p>
+                                    <p>{{ order.billing_address.building_name }}</p>
+                                    <p>{{ order.billing_address.apartment_address }}</p>
+                                    <p>{{ order.billing_address.city }}, {{ order.billing_address.region }}, {{ order.billing_address.postal_code }}</p>
+                                    <p>{{ order.billing_address.country }}</p>
+                                    <p>Phone: {{ order.billing_address.country_code }} {{ order.billing_address.telephone }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Payment and Shipping Method -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4">Payment and Shipping Method</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Payment Method</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if order.is_cash_on_delivery %}Cash on Delivery{% else %}{{ transaction.payment_gateway|title|default:"N/A" }}{% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Shipping Method</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.shipping_method|default:"Standard Shipping" }}</p>
+                            </div>
+                            {% if order.carrier %}
+                            <div>
+                                <p class="text-sm text-gray-500">Carrier</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.carrier }}</p>
+                            </div>
+                            {% endif %}
+                            {% if order.tracking_number %}
+                            <div>
+                                <p class="text-sm text-gray-500">Tracking Number</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.tracking_number }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carrier Service Information -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-lg font-medium text-gray-900">Carrier Service Information</h2>
+                            <form method="post" action="{% url 'cms:refresh_carrier_info' order.pk %}">
+                                {% csrf_token %}
+                                <button class="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" type="submit">
+                                    <i class="fas fa-sync-alt mr-1.5"></i>
+                                    Refresh
+                                </button>
+                            </form>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Latest Status</p>
+                                <p class="mt-1">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        {% if order.carrier_service_status == 'delivered' %}bg-green-100 text-green-800
+                                        {% elif order.carrier_service_status == 'in_transit' %}bg-blue-100 text-blue-800
+                                        {% elif order.carrier_service_status == 'exception' %}bg-red-100 text-red-800
+                                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ order.carrier_service_status|title|default:"N/A" }}
+                                    </span>
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Last Updated</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ order.updated_at|date:"M d, Y H:i" }}</p>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-sm text-gray-500 mb-2">Full Response</p>
+                            <div class="bg-gray-50 rounded-md p-4">
+                                <pre class="text-sm text-gray-900 whitespace-pre-wrap">{{ order.carrier_service_response|pprint }}</pre>
+                            </div>
+                        </div>
+
+                        {% with activity_data=order.carrier_service_response.Activity %}
+                        {% if activity_data %}
+                        <div class="mt-6">
+                            <p class="text-sm text-gray-500 mb-4">Activity History</p>
+                            <div class="flow-root">
+                                <ul class="-mb-8">
+                                    {% for activity in activity_data %}
+                                    <li>
+                                        <div class="relative pb-8">
+                                            {% if not forloop.last %}
+                                            <span class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true"></span>
+                                            {% endif %}
+                                            <div class="relative flex space-x-3">
+                                                <div>
+                                                    <span class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center ring-8 ring-white">
+                                                        <i class="fas fa-truck text-blue-600"></i>
+                                                    </span>
+                                                </div>
+                                                <div class="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
+                                                    <div>
+                                                        <p class="text-sm font-medium text-gray-900">{{ activity.status }}</p>
+                                                        {% if activity.details %}
+                                                        <p class="text-sm text-gray-500">{{ activity.details }}</p>
+                                                        {% endif %}
+                                                        {% if activity.location %}
+                                                        <p class="text-sm text-gray-500">{{ activity.location }}</p>
+                                                        {% endif %}
+                                                    </div>
+                                                    {% if activity.datetime %}
+                                                    <div class="text-right text-sm whitespace-nowrap text-gray-500">
+                                                        <time datetime="{{ activity.datetime }}">{{ activity.datetime }}</time>
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+
+                <!-- 5. APS Payment Information -->
+                {% if not order.is_cash_on_delivery %}
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4">APS Payment Information</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Transaction ID</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ transaction.transaction_id|default:"N/A" }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Card number</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if transaction.transaction_response %}
+                                        {% with response=transaction.transaction_response %}
+                                            {% if response.card_number %}
+                                                {{ response.card_number|default:"N/A" }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Payment option</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if transaction.transaction_response %}
+                                        {% with response=transaction.transaction_response %}
+                                            {% if response.payment_option %}
+                                                {{ response.payment_option|default:"N/A" }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Card holder name</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if transaction.transaction_response %}
+                                        {% with response=transaction.transaction_response %}
+                                            {% if response.card_holder_name %}
+                                                {{ response.card_holder_name|default:"N/A" }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Customer ip</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if transaction.transaction_response %}
+                                        {% with response=transaction.transaction_response %}
+                                            {% if response.customer_ip %}
+                                                {{ response.customer_ip|default:"N/A" }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Response message</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if transaction.transaction_response %}
+                                        {% with response=transaction.transaction_response %}
+                                            {% if response.response_message %}
+                                                {{ response.response_message|default:"N/A" }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Authorization code</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if transaction.transaction_response %}
+                                        {% with response=transaction.transaction_response %}
+                                            {% if response.authorization_code %}
+                                                {{ response.authorization_code|default:"N/A" }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Expiry date</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">
+                                    {% if transaction.transaction_response %}
+                                        {% with response=transaction.transaction_response %}
+                                            {% if response.expiry_date %}
+                                                {{ response.expiry_date|default:"N/A" }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        {% endwith %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Payment Status</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ transaction.status|default:"N/A" }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Payment Date</p>
+                                <p class="mt-1 text-sm font-medium text-gray-900">{{ transaction.updated_at|date:"M d, Y"|default:"N/A" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 7. Invoice Details -->
+                <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                    <div class="p-6">
+                        <h2 class="text-lg font-medium text-gray-900 mb-4">Invoice Details</h2>
+                        <div class="space-y-4">
+                            <div class="flex justify-between">
+                                <p class="text-sm text-gray-500">Subtotal</p>
+                                <p class="text-sm font-medium text-gray-900">AED {{ order.total_price|subtract:order.total_tax }}</p>
+                            </div>
+                            <div class="flex justify-between">
+                                <p class="text-sm text-gray-500">Tax</p>
+                                <p class="text-sm font-medium text-gray-900">AED {{ order.total_tax|default:0.0 }}</p>
+                            </div>
+                            
+                            <div class="flex justify-between">
+                                <p class="text-sm text-gray-500">Shipping Cost</p>
+                                <p class="text-sm font-medium text-gray-900">AED {{ order.total_shipping_cost|default:0.0 }}</p>
+                            </div>
+                            
+                            <div class="flex justify-between">
+                                <p class="text-sm text-gray-500">Discount</p>
+                                <p class="text-sm font-medium text-gray-900">AED {{ order.total_discount|default:0.0 }}</p>
+                            </div>
+                            
+                            <div class="border-t border-gray-200 pt-4 flex justify-between">
+                                <p class="text-sm font-medium text-gray-900">Total</p>
+                                <p class="text-lg font-semibold text-gray-900">AED {{ order.total_with_tax }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function submitSingleStatus(checkbox) {
+    let form = checkbox.form;
+
+    // Clean old hidden inputs
+    form.querySelectorAll('input[name="statuses"]').forEach(el => el.remove());
+    form.querySelectorAll('input[name="action"]').forEach(el => el.remove());
+
+    // Add clicked status
+    let hiddenStatus = document.createElement("input");
+    hiddenStatus.type = "hidden";
+    hiddenStatus.name = "status";
+    hiddenStatus.value = checkbox.value;
+    form.appendChild(hiddenStatus);
+
+    // Add action
+    let hiddenAction = document.createElement("input");
+    hiddenAction.type = "hidden";
+    hiddenAction.name = "action";
+    hiddenAction.value = checkbox.checked ? "checked" : "unchecked";
+    form.appendChild(hiddenAction);
+
+    form.submit();
+}
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle status update forms
+    document.querySelectorAll('.status-update-form').forEach(function(form) {
+        const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+        const labels = form.querySelectorAll('label');
+        const submitButton = form.querySelector('button[type="submit"]');
+        const msgDiv = form.querySelector('.status-update-msg');
+        const orderItemId = form.action.split('/').slice(-2, -1)[0];
+        const selectedCountSpan = document.getElementById('selected-count-' + orderItemId);
+        
+        // Update selected count
+        function updateSelectedCount() {
+            const checkedBoxes = form.querySelectorAll('input[type="checkbox"]:checked');
+            selectedCountSpan.textContent = checkedBoxes.length;
+        }
+        
+        // Handle checkbox changes
+        checkboxes.forEach(function(checkbox) {
+            checkbox.addEventListener('change', function() {
+                const label = this.closest('label');
+                const span = label.querySelector('span');
+                const checkBox = label.querySelector('div > div');
+                const checkIcon = checkBox.querySelector('i');
+                
+                if (this.checked) {
+                    // Add to history - highlight the label
+                    label.classList.add('bg-blue-50', 'border-blue-300');
+                    span.classList.remove('text-gray-700');
+                    span.classList.add('text-blue-700');
+                    checkBox.classList.remove('border-gray-300');
+                    checkBox.classList.add('bg-blue-500', 'border-blue-500');
+                    
+                    // Add check icon if not present
+                    if (!checkIcon) {
+                        const newCheckIcon = document.createElement('i');
+                        newCheckIcon.className = 'fas fa-check text-white text-xs';
+                        checkBox.appendChild(newCheckIcon);
+                    }
+                } else {
+                    // Remove from history - unhighlight the label
+                    label.classList.remove('bg-blue-50', 'border-blue-300');
+                    span.classList.remove('text-blue-700');
+                    span.classList.add('text-gray-700');
+                    checkBox.classList.remove('bg-blue-500', 'border-blue-500');
+                    checkBox.classList.add('border-gray-300');
+                    
+                    // Remove check icon
+                    if (checkIcon) {
+                        checkIcon.remove();
+                    }
+                }
+                
+                updateSelectedCount();
+            });
+        });
+        
+        // Initialize selected count
+        updateSelectedCount();
+        
+    });
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,54 @@
+{% extends 'cms/main/base.html' %}
+
+{% block title %}Delete {% if window_type == 'return' %}Return{% else %}Replace{% endif %} Window{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-2xl font-bold mb-6">Delete {% if window_type == 'return' %}Return{% else %}Replace{% endif %} Window</h1>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <p class="mb-4">Are you sure you want to delete the {% if window_type == 'return' %}return{% else %}replace{% endif %} window for policy "{{ return_policy.name }}"?</p>
+            <p class="text-red-500 mb-6">This action cannot be undone.</p>
+            
+            <form method="post" id="deleteForm">
+                {% csrf_token %}
+                <div class="flex justify-end space-x-4">
+                    <a href="{% if window_type == 'return' %}{% url 'cms:return_window_management' %}{% else %}{% url 'cms:replace_window_management' %}{% endif %}" 
+                       class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded">
+                        Cancel
+                    </a>
+                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded">
+                        Delete
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('deleteForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    fetch(window.location.href, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = data.redirect_url;
+        } else {
+            alert('An error occurred while deleting the window.');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while deleting the window.');
+    });
+});
+</script>
+{% endblock %} 

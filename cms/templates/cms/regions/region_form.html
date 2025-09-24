@@ -1,0 +1,32 @@
+{% extends 'cms/main/base.html' %}
+{% load static %}
+{% load widget_tweaks %}
+{% load form_filters %}
+{% load crispy_forms_tags %}
+
+{% block title %}
+    {% if region %}Edit Region{% else %}Add Region{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="mx-auto">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">
+                {% if region %}Edit Region{% else %}Add New Region{% endif %}
+            </h1>
+            <p class="mt-1 text-sm text-gray-500">
+                {% if region %}
+                    Update the region's information below.
+                {% else %}
+                    Fill in the details to add a new region.
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Form -->
+        {% crispy form %}
+    </div>
+</div>
+{% endblock %} 

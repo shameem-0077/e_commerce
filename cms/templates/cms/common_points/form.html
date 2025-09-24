@@ -1,0 +1,25 @@
+{% extends 'cms/main/base.html' %}
+{% load static %}
+{% load form_filters %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="py-4 sm:py-6">
+    <div class=" mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-6 flex justify-between items-center">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                {{ title }}
+            </h3>
+            <a href="{% url 'cms:common_points_management' %}" class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Common Points
+            </a>
+        </div>
+
+        <!-- Form -->
+        {% crispy form %}
+    </div>
+</div>
+{% endblock %} 

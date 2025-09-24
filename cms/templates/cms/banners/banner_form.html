@@ -1,0 +1,120 @@
+{% extends 'cms/main/base.html' %}
+{% load static %}
+{% load form_filters %}
+{% load crispy_forms_tags %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}Create{% endif %} Banner{% endblock %}
+
+{% block content %}
+<div class="mx-auto pt-20 px-4 sm:px-6 lg:px-8">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header Section -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">{{ title }}</h1>
+                    <p class="mt-2 text-sm text-gray-600">Add a new banner to your website</p>
+                </div>
+                <a href="{% url 'cms:banner_management' %}?{{ request.GET.urlencode }}" 
+                    class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Banners
+                </a>
+            </div>
+        </div>
+        
+        <!-- Form Content -->
+        {% crispy form %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('id_banner_image');
+        const previewContainer = document.getElementById('banner-image-preview');
+    
+        if (input && previewContainer) {
+            input.addEventListener('change', function (event) {
+                previewContainer.innerHTML = '';
+                Array.from(event.target.files).forEach((file, index) => {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        // Create container div
+                        const container = document.createElement('div');
+                        container.className = 'relative w-24 h-24 group';
+                        
+                        // Create image
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.className = 'object-cover w-full h-full rounded shadow';
+                        img.alt = 'Preview Banner Image';
+                        
+                        // Create close button
+                        const closeBtn = document.createElement('button');
+                        closeBtn.type = 'button';
+                        closeBtn.className = 'remove-preview-banner-btn absolute -top-2 -right-2 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center text-xs transition-colors duration-200 shadow-lg';
+                        closeBtn.innerHTML = '✕';
+                        closeBtn.title = 'Remove image';
+                        closeBtn.dataset.fileIndex = index;
+                        
+                        // Add event listener
+                        closeBtn.addEventListener('click', function() {
+                            if (confirm('Are you sure you want to remove this image?')) {
+                                container.remove();
+                                // Update file input to remove this file
+                                updateFileInput(index, 'id_banner_image');
+                            }
+                        });
+                        
+                        // Append elements
+                        container.appendChild(img);
+                        container.appendChild(closeBtn);
+                        previewContainer.appendChild(container);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+        }
+        
+        function updateFileInput(removedIndex, inputId) {
+            const input = document.getElementById(inputId);
+            const dt = new DataTransfer();
+            const files = input.files;
+            
+            for (let i = 0; i < files.length; i++) {
+                if (i !== removedIndex) {
+                    dt.items.add(files[i]);
+                }
+            }
+            
+            input.files = dt.files;
+        }
+    });
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+      // Remove uploaded banner image logic
+      document.querySelectorAll(".remove-uploaded-banner-btn").forEach(button => {
+          button.addEventListener("click", function () {
+              if (!confirm("Are you sure you want to remove this banner image?")) return;
+              
+              // Clear the file input
+              const bannerInput = document.getElementById('id_banner_image');
+              if (bannerInput) {
+                  bannerInput.value = '';
+              }
+              
+              // Remove the image container from DOM
+              const imageContainer = button.closest('.relative');
+              if (imageContainer) {
+                  imageContainer.remove();
+              }
+              
+              console.log("Banner image removed successfully.");
+          });
+      });
+  });
+</script>
+{% endblock %} 

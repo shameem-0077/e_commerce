@@ -1,0 +1,188 @@
+{% extends 'cms/main/base.html' %}
+{% load custom_filters %}
+
+{% block title %}Order Item #{{ order_item.id }} - {{ order_item.product.name }}{% endblock %}
+
+{% block content %}
+<div class="py-4 sm:py-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-black flex items-center truncate gap-2" title="{{ order_item.product.name }}">
+                <i class="fas fa-box-open text-yellow-500"></i>
+                {{ order_item.product.name|truncatechars:30 }}
+            </h1>
+            <p class="mt-1 text-sm text-gray-500">
+                Order Item #{{ order_item.id }} in Order <span class="font-semibold text-gray-700">#{{ order_item.order.order_id }}</span>
+                ({{ order_item.order.created_at|date:"M d, Y" }})
+            </p>
+        </div>
+        <div>
+            <a href="{% url 'cms:order_view' order_item.order.pk %}" target="_parent" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back to Order
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Product Card -->
+        <div class="bg-gradient-to-b from-yellow-50 to-white shadow-lg rounded-xl p-8 flex flex-col items-center border border-yellow-100">
+            <div class="w-32 h-32 flex items-center justify-center mb-5 bg-white rounded-lg border border-gray-200 overflow-hidden">
+                {% if order_item.product.get_primary_image %}
+                    <img src="{{ order_item.product.get_primary_image.attachment.url }}" alt="{{ order_item.product.name }}" class="object-contain w-full h-full">
+                {% else %}
+                    <i class="fas fa-image fa-3x text-gray-300"></i>
+                {% endif %}
+            </div>
+            <div class="flex flex-col items-start gap-1 w-full text-xl font-bold text-gray-900 mb-2" title="{{ order_item.product.name }}">
+                {{ order_item.product.name }}
+            </div>
+            <div class="flex flex-col items-start gap-1 w-full">
+                <div class="text-xs text-gray-500"><span class="font-semibold text-gray-700">SKU:</span> {{ order_item.product.sku }}</div>
+                <div class="text-xs text-gray-500"><span class="font-semibold text-gray-700">Brand:</span> {{ order_item.product.brand.name }}</div>
+                <div class="text-xs text-gray-500"><span class="font-semibold text-gray-700">Model:</span> {{ order_item.product.model.name }}</div>
+            </div>
+        </div>
+
+        <!-- Order Item Details Card -->
+        <div class="bg-white shadow rounded-lg p-6 flex flex-col justify-between">
+            <h2 class="text-lg font-medium text-gray-900 mb-4 flex items-center gap-2">
+                <i class="fas fa-info-circle text-yellow-500"></i> Item Details
+            </h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Quantity</span>
+                    <span class="font-semibold text-gray-900">{{ order_item.quantity }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Unit Price</span>
+                    <span class="font-semibold text-gray-900">AED {{ order_item.price }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Tax</span>
+                    <span class="font-semibold text-gray-900">AED {{ order_item.tax|default:"0.00" }}</span>
+                </div>
+                <div class="flex justify-between border-t pt-2">
+                    <span class="text-gray-700 font-medium">Subtotal</span>
+                    <span class="text-lg font-bold text-yellow-600">AED {{ order_item.price|multiply:order_item.quantity }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Status</span>
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold
+                        {% if order_item.status == 'pending' %}bg-yellow-100 text-yellow-800
+                        {% elif order_item.status == 'processing' %}bg-blue-100 text-blue-800
+                        {% elif order_item.status == 'completed' %}bg-green-100 text-green-800
+                        {% elif order_item.status == 'cancelled' %}bg-red-100 text-red-800
+                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                        {{ order_item.status|title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Info Card -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <h2 class="text-lg font-medium text-gray-900 mb-4 flex items-center gap-2">
+                <i class="fas fa-receipt text-yellow-500"></i> Order Information
+            </h2>
+            <div class="space-y-2">
+                <div>
+                    <span class="text-gray-500">Order Number</span>
+                    <div class="font-medium text-gray-900">#{{ order_item.order.order_id }}</div>
+                </div>
+                <div>
+                    <span class="text-gray-500">Order Date</span>
+                    <div class="font-medium text-gray-900">{{ order_item.order.created_at|date:"M d, Y" }}</div>
+                </div>
+                <div>
+                    <span class="text-gray-500">Order Status</span>
+                    <div class="font-medium text-gray-900">{{ order_item.order.current_status|title }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer & Shipping Info -->
+    <div class="bg-white shadow rounded-lg p-6 mt-8">
+        <h2 class="text-lg font-medium text-gray-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-user text-yellow-500"></i> Customer & Shipping Information
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <div class="font-semibold text-gray-900 mb-1">Customer</div>
+                <div class="text-sm text-gray-500">{{ order_item.order.profile.user.get_full_name }}</div>
+                <div class="text-sm text-gray-500">{{ order_item.order.profile.user.email }}</div>
+                <div class="text-sm text-gray-500">{{ order_item.order.profile.phone }}</div>
+            </div>
+            <div>
+                <div class="font-semibold text-gray-900 mb-1">Shipping Address</div>
+                <div class="text-sm text-gray-500">{{ order_item.order.shipping_address.full_name }}</div>
+                <div class="text-sm text-gray-500">{{ order_item.order.shipping_address.address_line1 }}</div>
+                {% if order_item.order.shipping_address.address_line2 %}
+                <div class="text-sm text-gray-500">{{ order_item.order.shipping_address.address_line2 }}</div>
+                {% endif %}
+                <div class="text-sm text-gray-500">
+                    {{ order_item.order.shipping_address.city }}, {{ order_item.order.shipping_address.state }} {{ order_item.order.shipping_address.postal_code }}
+                </div>
+                <div class="text-sm text-gray-500">{{ order_item.order.shipping_address.country }}</div>
+                <div class="text-sm text-gray-500">Phone: {{ order_item.order.shipping_address.phone }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Item History Section -->
+    <div class="bg-white shadow rounded-lg p-6 mt-8">
+        <h2 class="text-lg font-medium text-gray-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-history text-yellow-500"></i> Order Item History
+        </h2>
+        {% if order_item.order_item_status_histories.exists %}
+        <ul class="space-y-4">
+            {% for history in order_item.order_item_status_histories.all|dictsortreversed:"created_at" %}
+            <li class="flex items-start gap-4">
+                <div class="flex-shrink-0 mt-1">
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold
+                        {% if history.status == 'completed' %}bg-green-100 text-green-800
+                        {% elif history.status == 'cancelled_by_seller' %}bg-red-100 text-red-800
+                        {% elif history.status == 'cancel_requested' %}bg-yellow-100 text-yellow-800
+                        {% elif history.status == 'return_requested' %}bg-blue-100 text-blue-800
+                        {% elif history.status == 'replacement_requested' %}bg-purple-100 text-purple-800
+                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                        {{ history.status|title }}
+                    </span>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-900 font-medium">{{ history.created_at|date:"M d, Y H:i" }}</div>
+                    {% if history.note %}
+                    <div class="text-xs text-gray-500 mt-1">{{ history.note }}</div>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="text-sm text-gray-500">No history found for this order item.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 
+
+{% block extra_js %}
+<script>
+    if (window.self !== window.top) {
+      // We're inside an iframe
+      const navbar = document.getElementById('main-navbar');
+      const subnavbar = document.getElementById('sub-navbar');
+      const maincontent = document.getElementById('main-content');
+      if (navbar) {
+        navbar.style.display = 'none';
+      }
+      if (subnavbar) {
+        subnavbar.style.display = 'none';
+      }
+      if (maincontent) {
+        maincontent.style.paddingTop = '5px';
+      }
+    }
+</script>
+{% endblock %} 

@@ -1,0 +1,212 @@
+{% extends 'cms/main/base.html' %}
+{% load custom_filters %}
+{% load form_filters %}
+{% load crispy_forms_tags %}
+
+{% block title %}Order Management{% endblock %}
+
+{% block content %}
+<div class="py-4 sm:py-6">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-xl sm:text-2xl font-semibold text-black">Order items Management</h1>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+        {% if filter_set %}
+            {% include 'cms/partials/filter_set.html' with filter_set=filter_set %}
+        {% endif %}
+    </div>
+
+    <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Order ID
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Product
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Customer
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Amount
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Tax
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Discount
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Quantity
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Status
+                        </th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Actions
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for order_item in page_obj %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-black">
+                                <a href="{% url 'cms:order_view' order_item.order.pk %}" target="_parent" class="text-yellow-600 hover:text-yellow-700">
+                                    #{{ order_item.order.order_id }}
+                                </a>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900 truncate" title="{{ order_item.product.name }}">{{ order_item.product.name|truncatechars:32 }}</div>
+                            <div class="text-sm text-gray-500">{{ order_item.product.sku }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ order_item.order.profile.user.first_name }} {{ order_item.order.profile.user.last_name }}</div>
+                            <div class="text-sm text-gray-500">{{ order_item.order.profile.user.email }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">AED {{ order_item.price }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">AED {{ order_item.tax }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">AED {{ order_item.discount }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ order_item.quantity }}</div>
+                        </td>
+                        
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium flex gap-3 items-center">
+                            <a href="{% url 'cms:order_item_view' order_item.pk %}" class="text-yellow-600 hover:text-yellow-700 mr-4">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <span class="update-status-msg text-xs ml-2"></span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                            <div class="flex flex-col items-center">
+                                <i class="fas fa-shopping-cart text-3xl sm:text-4xl mb-2"></i>
+                                <p>No order items found</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <div class="mt-4 flex justify-center">
+            <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_model %}&model={{ selected_model }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}&per_page={{ per_page }}" 
+                class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                    <span class="sr-only">Previous</span>
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                    </svg>
+                </a>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <span class="relative inline-flex items-center px-4 py-2 border border-yellow-500 bg-yellow-50 text-sm font-medium text-yellow-600">
+                        {{ num }}
+                    </span>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_model %}&model={{ selected_model }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}&per_page={{ per_page }}" 
+                    class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        {{ num }}
+                    </a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_model %}&model={{ selected_model }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}&per_page={{ per_page }}" 
+                class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                    <span class="sr-only">Next</span>
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                    </svg>
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.update-status-form').forEach(function(form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = form.querySelector('.update-status-btn');
+            const select = form.querySelector('.status-select');
+            const msg = form.querySelector('.update-status-msg');
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+            select.disabled = true;
+            msg.textContent = '';
+            fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Accept': 'application/json',
+                },
+                body: new FormData(form)
+            })
+            .then(response => response.json().then(data => ({status: response.status, body: data})))
+            .then(({status, body}) => {
+                if (status === 200 && body.success) {
+                    msg.textContent = 'Updated!';
+                    msg.className = 'update-status-msg text-xs ml-2 text-green-600';
+                } else {
+                    msg.textContent = body.message || 'Failed to update.';
+                    msg.className = 'update-status-msg text-xs ml-2 text-red-600';
+                }
+                btn.disabled = false;
+                btn.textContent = 'Update';
+                select.disabled = false;
+            })
+            .catch(() => {
+                msg.textContent = 'Failed to update.';
+                msg.className = 'update-status-msg text-xs ml-2 text-red-600';
+                btn.disabled = false;
+                btn.textContent = 'Update';
+                select.disabled = false;
+            });
+        });
+    });
+});
+</script>
+
+<script>
+    if (window.self !== window.top) {
+      // We're inside an iframe
+      const navbar = document.getElementById('main-navbar');
+      const subnavbar = document.getElementById('sub-navbar');
+      const maincontent = document.getElementById('main-content');
+      if (navbar) {
+        navbar.style.display = 'none';
+      }
+      if (subnavbar) {
+        subnavbar.style.display = 'none';
+      }
+      if (maincontent) {
+        maincontent.style.paddingTop = '5px';
+      }
+    }
+</script>
+{% endblock %} 
